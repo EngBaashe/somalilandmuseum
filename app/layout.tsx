@@ -61,7 +61,7 @@ export const metadata: Metadata = {
       { url: "/favicon_icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
-  manifest: "/manifest.json", // renamed from site.webmanifest
+  manifest: "/manifest.json",
 };
 
 // Separate viewport export (Next.js 14+ requirement)
@@ -69,7 +69,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  userScalable: 1,
+  userScalable: false,      // ✅ fixed: changed from 1 to boolean
 };
 
 export default function RootLayout({
