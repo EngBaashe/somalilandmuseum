@@ -141,26 +141,11 @@ export default function OralHistoryPage() {
   };
 
   return (
-    <div className="bg-white text-black" style={{ backgroundColor: "var(--color-white, #FFFFFF)", color: "var(--color-black, #000000)" }}>
-      {/* Hero Section with background image */}
-      <section className="relative py-16 md:py-20" style={{ backgroundColor: "var(--color-green, #4A7C59)" }}>
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: "url('/images/heroimage.jpg')" }}
-        />
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="container-custom relative z-10 text-center text-white">
-          <h1 className="text-3xl md:text-5xl font-serif font-bold mb-3">
-            Oral History Archive
-          </h1>
-          <p className="text-white/90 max-w-2xl mx-auto text-sm md:text-base px-4">
-            Listen to the voices of our elders – stories, poems, and testimonies
-            that preserve Somaliland&apos;s living memory.
-          </p>
-        </div>
-      </section>
-
-      {/* Breadcrumb + Back Button */}
+    <div
+      className="bg-white text-black pt-[70px]"
+      style={{ backgroundColor: "var(--color-white, #FFFFFF)", color: "var(--color-black, #000000)" }}
+    >
+      {/* Breadcrumb + Back Button (above hero) */}
       <div className="container-custom py-4 text-sm border-b border-gray-200">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav className="flex flex-wrap items-center gap-1 text-xs sm:text-sm" aria-label="Breadcrumb">
@@ -183,6 +168,24 @@ export default function OralHistoryPage() {
           </Link>
         </div>
       </div>
+
+      {/* Hero Section with background image */}
+      <section className="relative py-16 md:py-20" style={{ backgroundColor: "var(--color-green, #4A7C59)" }}>
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{ backgroundImage: "url('/images/heroimage.jpg')" }}
+        />
+        <div className="absolute inset-0 bg-black/20" />
+        <div className="container-custom relative z-10 text-center text-white">
+          <h1 className="text-3xl md:text-5xl font-serif font-bold mb-3">
+            Oral History Archive
+          </h1>
+          <p className="text-white/90 max-w-2xl mx-auto text-sm md:text-base px-4">
+            Listen to the voices of our elders – stories, poems, and testimonies
+            that preserve Somaliland&apos;s living memory.
+          </p>
+        </div>
+      </section>
 
       {/* Main Content */}
       <div className="container-custom py-8 md:py-12 px-4 sm:px-6">

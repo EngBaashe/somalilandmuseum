@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
-import Header from "@/app/components/Header";
-import Footer from "@/app/components/Footer";
 import { LanguageProvider } from "@/app/components/LanguageProvider";
+import LayoutWrapper from "@/app/components/LayoutWrapper";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -69,7 +68,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  userScalable: false,      // ✅ fixed: changed from 1 to boolean
+  userScalable: false,
 };
 
 export default function RootLayout({
@@ -83,13 +82,8 @@ export default function RootLayout({
         className={`${playfair.variable} ${inter.variable} font-sans antialiased`}
       >
         <LanguageProvider>
-          <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-1 pt-12 md:pt-16 lg:pt-20" id="main-content">
-              {children}
-            </main>
-            <Footer />
-          </div>
+          {/* Wrapper that conditionally renders Header/Footer based on route */}
+          <LayoutWrapper>{children}</LayoutWrapper>
         </LanguageProvider>
       </body>
     </html>

@@ -1,136 +1,183 @@
-// app/admin/page.tsx
+'use client';
 
-import Link from "next/link";
+import { FiPackage, FiCalendar, FiCamera, FiUsers, FiBookOpen, FiMic, FiPlus, FiTrendingUp } from 'react-icons/fi';
+import StatCard from './components/StatCard';
+import SectionCard from './components/SectionCard';
+import ActivityItem from './components/ActivityItem';
+import { artifacts } from '@/app/collections/data';
+import { newsItems } from '@/app/news/data';
+import { events } from '@/app/events/data';
+import { oralHistoryRecordings } from '@/app/collections/data';
+import { publications } from '@/app/collections/data';
 
-export default function AdminPage() {
+export default function AdminDashboard() {
+  // Real counts from your existing data
+  const totalArtifacts = artifacts.length;
+  const totalNews = newsItems.length;
+  const upcomingEvents = events.filter(e => e.isUpcoming).length;
+  const totalOralHistory = oralHistoryRecordings.length;
+  const totalPublications = publications.length;
+
   const stats = [
-    { title: "Artifacts", value: "248" },
-    { title: "Exhibitions", value: "12" },
-    { title: "Virtual Tours", value: "4" },
-    { title: "Visitors Today", value: "127" },
+    {
+      title: 'Total Artifacts',
+      value: totalArtifacts,
+      icon: <FiPackage />,
+      trend: { value: 12, isPositive: true }
+    },
+    {
+      title: 'News Articles',
+      value: totalNews,
+      icon: <FiCalendar />,
+      trend: { value: 5, isPositive: true }
+    },
+    {
+      title: 'Upcoming Events',
+      value: upcomingEvents,
+      icon: <FiCalendar />,
+      trend: { value: 2, isPositive: false }
+    },
+    {
+      title: 'Oral History',
+      value: totalOralHistory,
+      icon: <FiMic />,
+    },
+    {
+      title: 'Publications',
+      value: totalPublications,
+      icon: <FiBookOpen />,
+    },
+    {
+      title: 'Virtual Tours',
+      value: '4',
+      icon: <FiCamera />,
+    },
   ];
 
   const sections = [
     {
-      title: "Manage Artifacts",
-      description: "Add, edit, and organize museum artifacts.",
-      href: "/admin/artifacts",
+      title: 'Artifacts Management',
+      description: 'Add, edit, and organize museum artifacts (Archaeology, Manuscripts, Photos, etc.)',
+      href: '/admin/collections/artifacts',
+      icon: <FiPackage />,
     },
     {
-      title: "Manage Exhibitions",
-      description: "Create and update exhibitions.",
-      href: "/admin/exhibitions",
+      title: 'News & Events',
+      description: 'Create and publish news articles, manage events calendar',
+      href: '/admin/news',
+      icon: <FiCalendar />,
     },
     {
-      title: "Virtual Tours",
-      description: "Manage 360° museum experiences.",
-      href: "/admin/virtual-tours",
+      title: 'Oral History',
+      description: 'Upload audio recordings and transcripts, manage interviews',
+      href: '/admin/collections/oral-history',
+      icon: <FiMic />,
     },
     {
-      title: "Media Library",
-      description: "Upload images, videos, and documents.",
-      href: "/admin/media",
+      title: 'Publications (Library)',
+      description: 'Manage books, research papers, and PDF catalogs',
+      href: '/admin/collections/library',
+      icon: <FiBookOpen />,
+    },
+    {
+      title: 'Media Library',
+      description: 'Central storage for all images, PDFs, and audio files',
+      href: '/admin/media',
+      icon: <FiCamera />,
+    },
+    {
+      title: 'Virtual Tours',
+      description: 'Manage 360° interactive museum experiences',
+      href: '/admin/virtual-tour',
+      icon: <FiCamera />,
     },
   ];
 
+  // Recent activity – create from real data (latest news, events, artifacts)
+  const recentActivity = [
+    { title: `New artifact: ${artifacts[0]?.nameEn || 'Ancient Coin'} added`, timestamp: '2 days ago', type: 'green' as const },
+    { title: `News published: "${newsItems[0]?.title || 'Rock Art Exhibition'}"`, timestamp: 'Yesterday', type: 'gold' as const },
+    { title: `Upcoming event: ${events.find(e => e.isUpcoming)?.title || 'Museum Day'}`, timestamp: '3 days ago', type: 'red' as const },
+    { title: `Oral history: "${oralHistoryRecordings[0]?.topic}" recorded`, timestamp: '5 days ago', type: 'green' as const },
+  ];
+
   return (
-    <main className="min-h-screen bg-[var(--color-beige)]">
-      {/* Header */}
-      <section className="bg-[var(--color-deep-green)] text-white">
-        <div className="container-custom py-12">
-          <h1>Somaliland National Museum CMS</h1>
-          <p className="mt-3 max-w-2xl text-white/80">
-            Manage collections, exhibitions, media, and virtual experiences
-            from a single dashboard.
+    <div className="space-y-6">
+      {/* Header with live counts */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-serif font-bold text-gray-900">Dashboard</h1>
+          <p className="text-gray-600 text-sm md:text-base mt-1">
+            Overview of museum collections, content, and activity.
           </p>
         </div>
-      </section>
+        <button className="btn-primary flex items-center justify-center gap-2 text-sm md:text-base py-2 px-4 shadow-sm hover:shadow-md transition-all">
+          <FiPlus size={18} />
+          <span>Quick Add</span>
+        </button>
+      </div>
 
-      <div className="container-custom py-10">
-        {/* Stats */}
-        <section className="mb-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.title}
-              className="card p-6 border-t-4 border-[var(--color-gold)]"
-            >
-              <p className="text-sm text-gray-500">{stat.title}</p>
-              <h2 className="mt-2 text-3xl font-bold">{stat.value}</h2>
-            </div>
+      {/* Stats grid – responsive, up to 3 or 4 per row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+        {stats.map((stat, idx) => (
+          <StatCard
+            key={idx}
+            title={stat.title}
+            value={stat.value}
+            icon={stat.icon}
+            trend={stat.trend}
+          />
+        ))}
+      </div>
+
+      {/* Quick Management Sections */}
+      <div className="mt-8">
+        <h2 className="text-xl md:text-2xl font-serif font-semibold text-gray-900 mb-4">
+          Content Management
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          {sections.map((section) => (
+            <SectionCard
+              key={section.title}
+              title={section.title}
+              description={section.description}
+              href={section.href}
+              icon={section.icon}
+            />
           ))}
-        </section>
+        </div>
+      </div>
 
-        {/* Management Sections */}
-        <section>
-          <div className="mb-6 flex items-center justify-between">
-            <h2>Content Management</h2>
-
-            <button className="btn-primary">
-              + New Content
-            </button>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {sections.map((section) => (
-              <div
-                key={section.title}
-                className="card p-6 bg-white"
-              >
-                <h3 className="mb-2 text-xl">
-                  {section.title}
-                </h3>
-
-                <p className="mb-5 text-gray-600">
-                  {section.description}
-                </p>
-
-                <Link
-                  href={section.href}
-                  className="inline-flex items-center font-medium text-[var(--color-green)] hover:underline"
-                >
-                  Open →
-                </Link>
-              </div>
+      {/* Recent Activity & System Health */}
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 md:p-6">
+          <h2 className="text-xl font-serif font-semibold text-gray-900 mb-4">Recent Activity</h2>
+          <div className="space-y-3">
+            {recentActivity.map((activity, idx) => (
+              <ActivityItem key={idx} {...activity} />
             ))}
           </div>
-        </section>
-
-        {/* Recent Activity */}
-        <section className="mt-12">
-          <div className="card p-6">
-            <h2 className="mb-4">Recent Activity</h2>
-
-            <div className="space-y-4">
-              <div className="border-l-4 border-[var(--color-green)] pl-4">
-                <p className="font-medium">
-                  Ancient Somaliland Coin added
-                </p>
-                <p className="text-sm text-gray-500">
-                  2 hours ago
-                </p>
-              </div>
-
-              <div className="border-l-4 border-[var(--color-red)] pl-4">
-                <p className="font-medium">
-                  Exhibition updated: Heritage of the Horn
-                </p>
-                <p className="text-sm text-gray-500">
-                  Yesterday
-                </p>
-              </div>
-
-              <div className="border-l-4 border-[var(--color-gold)] pl-4">
-                <p className="font-medium">
-                  New virtual tour published
-                </p>
-                <p className="text-sm text-gray-500">
-                  3 days ago
-                </p>
-              </div>
-            </div>
+          <div className="mt-4 pt-3 border-t border-gray-100">
+            <button className="text-sm text-[var(--color-green)] hover:underline flex items-center gap-1">
+              <FiTrendingUp size={14} /> View full audit log
+            </button>
           </div>
-        </section>
+        </div>
+
+        {/* Quick stats / tips */}
+        <div className="bg-gradient-to-br from-green-50 to-white rounded-lg shadow-sm p-4 md:p-6 border border-green-100">
+          <h2 className="text-xl font-serif font-semibold text-gray-900 mb-3">System Status</h2>
+          <div className="space-y-2 text-sm">
+            <p className="flex justify-between"><span>Last backup:</span><span className="font-medium">Today, 02:00 AM</span></p>
+            <p className="flex justify-between"><span>Storage used:</span><span className="font-medium">2.4 GB / 10 GB</span></p>
+            <p className="flex justify-between"><span>Pending reviews:</span><span className="font-medium text-amber-600">3 artifacts</span></p>
+            <p className="flex justify-between"><span>Draft news:</span><span className="font-medium text-amber-600">2 items</span></p>
+          </div>
+          <div className="mt-4 pt-3 border-t border-green-100">
+            <button className="text-sm text-green-700 hover:text-green-800">Run maintenance →</button>
+          </div>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

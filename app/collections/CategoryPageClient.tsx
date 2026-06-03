@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
-import { FiSearch, FiFilter, FiX } from "react-icons/fi";
+import { FiSearch, FiFilter, FiX, FiArrowLeft } from "react-icons/fi";
 import { artifacts, categories } from "./data";
 import ArtifactCard from "../components/ArtifactCard";
 
@@ -71,34 +71,53 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
   const clearSearch = () => setSearchTerm("");
 
   return (
-    <div className="bg-white text-charcoal">
-      {/* Breadcrumb - responsive */}
-      <div className="bg-beige/10 py-2 md:py-3 border-b border-beige/20">
-        <div className="container-custom px-4 sm:px-6">
-          <div className="text-sm md:text-base">
-            <Link href="/" className="hover:text-gold transition">Home</Link>{" / "}
-            <Link href="/collections" className="hover:text-gold transition">Collections</Link>{" / "}
-            <span className="text-gold font-medium">{category.name}</span>
-          </div>
+    <div
+      className="bg-white text-black pt-[70px]"
+      style={{ backgroundColor: "var(--color-white, #FFFFFF)", color: "var(--color-black, #000000)" }}
+    >
+      {/* Breadcrumb + Back Button (above hero) */}
+      <div className="container-custom py-4 text-sm border-b border-gray-200">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav className="flex flex-wrap items-center gap-1 text-xs sm:text-sm" aria-label="Breadcrumb">
+            <Link href="/" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
+              Home
+            </Link>
+            <span className="text-gray-400">/</span>
+            <Link href="/collections" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
+              Collections
+            </Link>
+            <span className="text-gray-400">/</span>
+            <span className="text-gray-600" aria-current="page">{category.name}</span>
+          </nav>
+          <Link
+            href="/collections"
+            className="inline-flex items-center gap-1 text-sm text-gray-600 hover:opacity-70 transition shrink-0"
+            style={{ color: "var(--color-green, #4A7C59)" }}
+          >
+            <FiArrowLeft size={14} /> Back to Collections
+          </Link>
         </div>
       </div>
 
       {/* Hero section */}
-      <section className="relative bg-gradient-to-r from-deep-green to-green text-white py-12 md:py-20 overflow-hidden">
+      <section className="relative py-12 md:py-20 overflow-hidden" style={{ backgroundColor: "var(--color-green, #4A7C59)" }}>
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: "url('/images/heroimage.jpg')" }}
         />
         <div className="absolute inset-0 bg-black/30" />
-        <div className="container-custom relative z-10 text-center px-4 sm:px-6">
+        <div className="container-custom relative z-10 text-center px-4 sm:px-6 text-white">
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold mb-3">
             {category.name}
           </h1>
-          <div className="w-20 h-1 bg-gold mx-auto mb-5" />
-          <p className="text-base md:text-xl max-w-2xl mx-auto text-beige/90">
+          <div
+            className="w-20 h-1 mx-auto mb-5"
+            style={{ backgroundColor: "var(--color-red, #C8102E)" }}
+          />
+          <p className="text-base md:text-xl max-w-2xl mx-auto text-white/90">
             {category.description}
           </p>
-          <p className="text-sm md:text-base mt-3 text-beige/70 italic">
+          <p className="text-sm md:text-base mt-3 text-white/70 italic">
             {category.count} artifacts
           </p>
         </div>
@@ -106,24 +125,25 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
 
       {/* Sticky Search Bar - dynamic top */}
       <div
-        className="sticky z-30 bg-white border-b border-beige/20 shadow-sm"
+        className="sticky z-30 bg-white border-b border-gray-200 shadow-sm"
         style={{ top: `${headerHeight}px` }}
       >
         <div className="container-custom py-3 md:py-4 px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
               <input
                 type="text"
                 placeholder="Search artifacts..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-beige/50 focus:border-green focus:outline-none focus:ring-1 focus:ring-green text-base"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-gray-300 bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green text-base"
               />
             </div>
             <button
               onClick={() => setShowMobileFilters(true)}
-              className="md:hidden flex items-center justify-center gap-1 px-4 py-2 rounded-full bg-green text-white font-medium"
+              className="md:hidden flex items-center justify-center gap-1 px-4 py-2 rounded-full font-medium"
+              style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
             >
               <FiFilter size={16} /> Filters
             </button>
@@ -142,7 +162,9 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-5">
-              <h3 className="font-bold text-xl">Filter Artifacts</h3>
+              <h3 className="font-bold text-xl" style={{ color: "var(--color-green, #4A7C59)" }}>
+                Filter Artifacts
+              </h3>
               <button
                 onClick={() => setShowMobileFilters(false)}
                 className="p-2 rounded-full hover:bg-gray-100 transition"
@@ -153,12 +175,12 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Search</label>
+                <label className="block text-sm font-medium mb-2 text-gray-700">Search</label>
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg text-base"
+                  className="w-full p-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-green"
                   placeholder="Search artifacts..."
                 />
               </div>
@@ -166,13 +188,15 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
             <div className="flex gap-3 mt-6">
               <button
                 onClick={clearSearch}
-                className="flex-1 py-3 border border-green text-green rounded-full font-medium hover:bg-green/5 transition"
+                className="flex-1 py-3 border rounded-full font-medium transition"
+                style={{ borderColor: "var(--color-green, #4A7C59)", color: "var(--color-green, #4A7C59)" }}
               >
                 Clear
               </button>
               <button
                 onClick={() => setShowMobileFilters(false)}
-                className="flex-1 py-3 bg-green text-white rounded-full font-medium hover:bg-green/90 transition"
+                className="flex-1 py-3 rounded-full font-medium transition hover:opacity-90"
+                style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
               >
                 Apply
               </button>
@@ -189,7 +213,8 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
               <p className="text-lg text-gray-500">No artifacts match your search.</p>
               <button
                 onClick={clearSearch}
-                className="mt-4 text-gold underline font-medium"
+                className="mt-4 underline font-medium"
+                style={{ color: "var(--color-red, #C8102E)" }}
               >
                 Clear search
               </button>
@@ -214,7 +239,8 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
                 <div className="text-center mt-10 md:mt-12">
                   <button
                     onClick={loadMore}
-                    className="px-6 py-3 sm:px-8 sm:py-3 bg-green text-white rounded-full font-semibold hover:bg-green/90 transition shadow-md text-base"
+                    className="px-6 py-3 sm:px-8 sm:py-3 rounded-full font-semibold transition shadow-md hover:opacity-90 text-base"
+                    style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
                   >
                     Load more artifacts
                   </button>
