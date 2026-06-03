@@ -4,32 +4,9 @@ import { useState } from 'react';
 import { FiPlus, FiSearch, FiEdit2, FiUserX, FiUserCheck, FiEye } from 'react-icons/fi';
 import Image from 'next/image';
 import StaffFormModal from './StaffFormModal';
+import type { StaffMember, Department, StaffStatus } from './types'; // Import shared types
 
-// Types
-type Department =
-  | 'Museum Management'
-  | 'Curatorial (Collections & Research)'
-  | 'Conservation & Restoration'
-  | 'Education & Public Programs'
-  | 'IT & Digital'
-  | 'Security & Facilities'
-  | 'Finance & Administration'
-  | 'Marketing & Communications';
-
-type StaffStatus = 'Active' | 'On Leave' | 'Resigned' | 'Terminated';
-
-interface StaffMember {
-  id: string;
-  employeeId: string;
-  fullName: string;
-  jobTitle: string;
-  department: Department;
-  workEmail: string;
-  status: StaffStatus;
-  photo?: string;
-}
-
-// Mock data (inline to avoid missing imports)
+// Mock data with all required fields
 const mockStaff: StaffMember[] = [
   {
     id: '1',
@@ -39,6 +16,11 @@ const mockStaff: StaffMember[] = [
     department: 'Museum Management',
     workEmail: 'ahmed.dualeh@museum.so',
     status: 'Active',
+    photo: '',
+    phone: '+252 63 123 4567',
+    personalEmail: 'ahmed.dualeh@gmail.com',
+    employmentType: 'Full-time',
+    startDate: '2015-03-01',
   },
   {
     id: '2',
@@ -48,6 +30,11 @@ const mockStaff: StaffMember[] = [
     department: 'Curatorial (Collections & Research)',
     workEmail: 'fatima.jama@museum.so',
     status: 'Active',
+    photo: '',
+    phone: '+252 63 234 5678',
+    personalEmail: 'fatima.jama@gmail.com',
+    employmentType: 'Full-time',
+    startDate: '2018-06-15',
   },
   {
     id: '3',
@@ -57,6 +44,11 @@ const mockStaff: StaffMember[] = [
     department: 'Education & Public Programs',
     workEmail: 'safia.abdi@museum.so',
     status: 'On Leave',
+    photo: '',
+    phone: '+252 63 345 6789',
+    personalEmail: 'safia.abdi@gmail.com',
+    employmentType: 'Part-time',
+    startDate: '2020-01-10',
   },
 ];
 
@@ -65,7 +57,7 @@ export default function StaffPage() {
   const [search, setSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState<Department | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<StaffStatus | 'all'>('all');
-  const [modalOpen, setModalOpen] = useState(false); // ✅ initially false
+  const [modalOpen, setModalOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
 
   const departments: Department[] = [
@@ -102,7 +94,7 @@ export default function StaffPage() {
       // Update existing
       setStaff(staff.map((s) => (s.id === editingStaff.id ? { ...s, ...data } as StaffMember : s)));
     } else {
-      // Create new
+      // Create new – ensure all required fields are present
       const newId = (staff.length + 1).toString();
       const newStaff: StaffMember = {
         id: newId,
@@ -112,6 +104,11 @@ export default function StaffPage() {
         department: data.department || 'Museum Management',
         workEmail: data.workEmail || '',
         status: data.status || 'Active',
+        photo: data.photo || '',
+        phone: data.phone || '',
+        personalEmail: data.personalEmail || '',
+        employmentType: data.employmentType || 'Full-time',
+        startDate: data.startDate || new Date().toISOString().split('T')[0],
       };
       setStaff([newStaff, ...staff]);
     }
@@ -251,7 +248,7 @@ export default function StaffPage() {
         {filteredStaff.length === 0 && <div className="text-center py-12 text-gray-500">No staff found.</div>}
       </div>
 
-      {/* Modal - only shown when modalOpen is true */}
+      {/* Modal – now passes correctly typed `staff` */}
       {modalOpen && (
         <StaffFormModal staff={editingStaff} onClose={() => setModalOpen(false)} onSave={handleSave} />
       )}
