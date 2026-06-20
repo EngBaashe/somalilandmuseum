@@ -8,8 +8,9 @@ import { FiDownload, FiBookOpen, FiSearch, FiX, FiChevronDown, FiArrowLeft } fro
 
 const ITEMS_PER_PAGE = 6;
 
+// ✅ Match the data type – id is number, not string
 interface Publication {
-  id: string;
+  id: number; // changed from string to number
   title: string;
   author: string;
   year: number;
