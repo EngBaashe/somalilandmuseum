@@ -1,51 +1,105 @@
 'use client';
 
-import { useState } from 'react';
-import { FiSearch, FiDownload, FiFilter, FiCalendar } from 'react-icons/fi';
-
-interface AuditEntry {
-  id: string;
-  user: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  timestamp: string;
-  ipAddress: string;
-  status: 'success' | 'failed';
-}
-
-// Mock data – replace with API later
-const mockLogs: AuditEntry[] = [
-  { id: '1', user: 'Admin User', action: 'create', entity: 'artifact', entityId: 'ancient-rock-art-panel', timestamp: '2025-03-15 14:30:22', ipAddress: '192.168.1.1', status: 'success' },
-  { id: '2', user: 'Fatima Jama', action: 'update', entity: 'news', entityId: 'new-exhibition-laas-geel', timestamp: '2025-03-15 10:15:45', ipAddress: '192.168.1.2', status: 'success' },
-  { id: '3', user: 'Ahmed Dualeh', action: 'delete', entity: 'event', entityId: 'poetry-night', timestamp: '2025-03-14 16:20:10', ipAddress: '192.168.1.3', status: 'failed' },
-  { id: '4', user: 'Admin User', action: 'login', entity: 'user', entityId: 'admin@museum.so', timestamp: '2025-03-14 09:00:00', ipAddress: '192.168.1.1', status: 'success' },
-  { id: '5', user: 'Safia Abdi', action: 'update', entity: 'settings', entityId: 'general', timestamp: '2025-03-13 11:45:30', ipAddress: '192.168.1.4', status: 'success' },
-];
+import { useState, useEffect } from 'react';
+import {
+  FiSearch, FiDownload, FiCalendar, FiShield, FiUser, FiActivity,
+  FiChevronLeft, FiChevronRight, FiAlertCircle
+} from 'react-icons/fi';
+import { logsApi, type AuditEntry, type LogsResponse } from '@/app/admin/api';
 
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<AuditEntry[]>(mockLogs);
+  const [logs, setLogs] = useState<AuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [filterAction, setFilterAction] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [currentPage, setCurrentPage] = useState(0);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
-  const users = [...new Set(logs.map(l => l.user))];
-  const actions = ['create', 'update', 'delete', 'login', 'logout', 'upload'];
+  // Fetch logs from API
+  const fetchLogs = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await logsApi.getLogs({
+        action: filterAction || undefined,
+        userId: filterUser ? parseInt(filterUser) : undefined,
+        startDate: startDate ? `${startDate}T00:00:00` : undefined,
+        endDate: endDate ? `${endDate}T23:59:59` : undefined,
+        search: searchTerm || undefined,
+        page: currentPage,
+        size: itemsPerPage,
+      });
+      if (response.error) throw new Error(response.error);
+      if (response.data) {
+        setLogs(response.data.content);
+        setTotalItems(response.data.totalElements);
+        setTotalPages(response.data.totalPages);
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const filteredLogs = logs.filter(log => {
-    if (searchTerm && !log.user.toLowerCase().includes(searchTerm.toLowerCase()) && !log.entity.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-    if (filterUser && log.user !== filterUser) return false;
-    if (filterAction && log.action !== filterAction) return false;
-    if (startDate && log.timestamp.split(' ')[0] < startDate) return false;
-    if (endDate && log.timestamp.split(' ')[0] > endDate) return false;
-    return true;
-  });
+  useEffect(() => {
+    fetchLogs();
+  }, [currentPage, itemsPerPage, filterAction, filterUser, startDate, endDate, searchTerm]);
+
+  const resetPagination = () => setCurrentPage(0);
+
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    resetPagination();
+  };
+
+  const handleUserFilter = (userId: string) => {
+    setFilterUser(userId);
+    resetPagination();
+  };
+
+  const handleActionFilter = (action: string) => {
+    setFilterAction(action);
+    resetPagination();
+  };
+
+  const handleStartDate = (date: string) => {
+    setStartDate(date);
+    resetPagination();
+  };
+
+  const handleEndDate = (date: string) => {
+    setEndDate(date);
+    resetPagination();
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleItemsPerPageChange = (newSize: number) => {
+    setItemsPerPage(newSize);
+    setCurrentPage(0);
+  };
 
   const handleExportCSV = () => {
-    const headers = ['ID', 'User', 'Action', 'Entity', 'Entity ID', 'Timestamp', 'IP Address', 'Status'];
-    const rows = filteredLogs.map(log => [log.id, log.user, log.action, log.entity, log.entityId, log.timestamp, log.ipAddress, log.status]);
+    // Headers updated to "Admin ID" and use detailsText
+    const headers = ['ID', 'Admin ID', 'Action', 'Details', 'Timestamp', 'IP Address'];
+    const rows = logs.map(log => [
+      log.id,
+      log.adminId,
+      log.action,
+      log.detailsText,
+      log.timestamp,
+      log.ipAddress
+    ]);
     const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -65,14 +119,57 @@ export default function AuditLogsPage() {
       logout: 'bg-gray-100 text-gray-800',
       upload: 'bg-yellow-100 text-yellow-800',
     };
-    return <span className={`px-2 py-1 text-xs rounded-full ${colors[action] || 'bg-gray-100'}`}>{action}</span>;
+    return <span className={`px-2 py-1 text-xs rounded-full ${colors[action] || 'bg-gray-100 text-gray-700'}`}>{action}</span>;
   };
+
+  // Stats use adminId and detailsText
+  const totalEvents = totalItems;
+  const uniqueUsers = new Set(logs.map(l => l.adminId)).size;
+  const todayEvents = logs.filter(l => l.timestamp?.split('T')[0] === new Date().toISOString().split('T')[0]).length;
+  const failedEvents = logs.filter(l => l.detailsText?.toLowerCase().includes('fail')).length;
+
+  const startItem = currentPage * itemsPerPage + 1;
+  const endItem = Math.min((currentPage + 1) * itemsPerPage, totalItems);
+
+  if (loading && logs.length === 0) return <div className="p-6 text-center">Loading audit logs...</div>;
+  if (error) return <div className="p-6 text-red-600">Error: {error}</div>;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-serif font-bold text-gray-900">Audit Log</h1>
-        <p className="text-gray-600 text-sm mt-1">Track all user actions, changes, and system events.</p>
+      {/* Header */}
+      <div className="relative bg-gradient-to-r from-green-50 to-white rounded-2xl p-6 md:p-8 border border-green-100 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-1 h-8 bg-green-600 rounded-full" />
+              <h1 className="text-2xl md:text-3xl font-serif font-bold text-gray-900">Audit Log</h1>
+            </div>
+            <p className="text-gray-600 text-sm md:text-base">Track all user actions, changes, and system events.</p>
+          </div>
+        </div>
+        <div className="absolute bottom-0 right-0 opacity-10 pointer-events-none">
+          <FiShield size={120} className="text-green-800" />
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-white rounded-xl p-4 shadow-sm border">
+          <p className="text-xs text-gray-500 uppercase">Total Events</p>
+          <p className="text-2xl font-bold text-gray-900">{totalEvents}</p>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm border">
+          <p className="text-xs text-gray-500 uppercase">Unique Users</p>
+          <p className="text-2xl font-bold text-blue-600">{uniqueUsers}</p>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm border">
+          <p className="text-xs text-gray-500 uppercase">Today</p>
+          <p className="text-2xl font-bold text-green-600">{todayEvents}</p>
+        </div>
+        <div className="bg-white rounded-xl p-4 shadow-sm border">
+          <p className="text-xs text-gray-500 uppercase">Failed Actions</p>
+          <p className="text-2xl font-bold text-red-600">{failedEvents}</p>
+        </div>
       </div>
 
       {/* Filters */}
@@ -80,22 +177,53 @@ export default function AuditLogsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
             <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <input type="text" placeholder="Search user or entity..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="input pl-9 w-full" />
+            <input
+              type="text"
+              placeholder="Search details or action..."
+              value={searchTerm}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+            />
           </div>
-          <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)} className="input">
-            <option value="">All Users</option>
-            {users.map(u => <option key={u} value={u}>{u}</option>)}
-          </select>
-          <select value={filterAction} onChange={(e) => setFilterAction(e.target.value)} className="input">
+          <input
+            type="text"
+            placeholder="Admin ID (optional)"
+            value={filterUser}
+            onChange={(e) => handleUserFilter(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+          />
+          <select
+            value={filterAction}
+            onChange={(e) => handleActionFilter(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-gray-300 bg-white focus:ring-2 focus:ring-green-500"
+          >
             <option value="">All Actions</option>
-            {actions.map(a => <option key={a} value={a}>{a}</option>)}
+            <option value="create">Create</option>
+            <option value="update">Update</option>
+            <option value="delete">Delete</option>
+            <option value="login">Login</option>
+            <option value="logout">Logout</option>
+            <option value="upload">Upload</option>
           </select>
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} placeholder="Start date" className="input" />
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} placeholder="End date" className="input" />
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => handleStartDate(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+          />
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => handleEndDate(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-green-500"
+          />
         </div>
         <div className="flex justify-end mt-3">
-          <button onClick={handleExportCSV} className="flex items-center gap-2 text-sm text-[var(--color-green)] hover:underline">
-            <FiDownload size={14} /> Export CSV
+          <button
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-2 text-sm text-green-700 hover:text-green-800 transition"
+          >
+            <FiDownload size={14} /> Export CSV (Current Page)
           </button>
         </div>
       </div>
@@ -106,34 +234,69 @@ export default function AuditLogsPage() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Entity</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden lg:table-cell">Timestamp</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden xl:table-cell">IP Address</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Admin ID</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Details</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden lg:table-cell">Timestamp</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden xl:table-cell">IP Address</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredLogs.map((log) => (
+              {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium text-gray-900">{log.user}</td>
-                  <td className="px-6 py-4">{getActionBadge(log.action)}</td>
-                  <td className="px-6 py-4 hidden md:table-cell text-gray-600">{log.entity} ({log.entityId})</td>
-                  <td className="px-6 py-4 hidden lg:table-cell text-gray-500">{log.timestamp}</td>
-                  <td className="px-6 py-4 hidden xl:table-cell text-gray-500">{log.ipAddress}</td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs ${log.status === 'success' ? 'text-green-600' : 'text-red-600'}`}>
-                      {log.status}
-                    </span>
-                  </td>
+                  <td className="px-4 py-3 font-medium text-gray-900">{log.adminId}</td>
+                  <td className="px-4 py-3">{getActionBadge(log.action)}</td>
+                  <td className="px-4 py-3 hidden md:table-cell text-gray-600 break-words max-w-xs">{log.detailsText}</td>
+                  <td className="px-4 py-3 hidden lg:table-cell text-gray-500">{new Date(log.timestamp).toLocaleString()}</td>
+                  <td className="px-4 py-3 hidden xl:table-cell text-gray-500 font-mono text-sm">{log.ipAddress}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {filteredLogs.length === 0 && (
-          <div className="text-center py-12 text-gray-500">No logs found matching filters.</div>
+
+        {logs.length === 0 && !loading && (
+          <div className="text-center py-12 text-gray-500 flex flex-col items-center gap-2">
+            <FiAlertCircle size={32} className="text-gray-400" />
+            <p>No logs found matching your filters.</p>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalItems > 0 && (
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 px-4 py-3 border-t">
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-gray-600">Show</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                className="px-2 py-1 border rounded-md focus:ring-green-500"
+              >
+                <option>25</option><option>50</option><option>100</option>
+              </select>
+              <span className="text-sm text-gray-600">entries</span>
+            </div>
+            <div className="text-sm text-gray-600">
+              Showing {startItem} to {endItem} of {totalItems} results
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 0}
+                className="p-2 rounded-md border disabled:opacity-50"
+              >
+                <FiChevronLeft />
+              </button>
+              <span className="text-sm">Page {currentPage + 1} of {totalPages}</span>
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage + 1 >= totalPages}
+                className="p-2 rounded-md border"
+              >
+                <FiChevronRight />
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

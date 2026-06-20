@@ -56,10 +56,13 @@ export default function ArtifactDetailClient({
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const lightboxImageRef = useRef<HTMLDivElement>(null);
+  const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
 
   const categoryName = artifact.category.charAt(0).toUpperCase() + artifact.category.slice(1);
   const allImages = artifact.images ? [artifact.image, ...artifact.images] : [artifact.image];
+  const hasMultipleImages = allImages.length > 1;
 
   // Sync index when selectedImage changes
   useEffect(() => {
@@ -75,6 +78,24 @@ export default function ArtifactDetailClient({
       setIsBookmarked(list.includes(artifact.slug));
     }
   }, [artifact.slug]);
+
+  // Auto‑advance logic
+  useEffect(() => {
+    if (!hasMultipleImages || !isAutoPlaying) return;
+    autoPlayRef.current = setInterval(() => {
+      setSelectedImageIndex((prev) => {
+        const next = (prev + 1) % allImages.length;
+        setSelectedImage(allImages[next]);
+        return next;
+      });
+    }, 5000);
+    return () => {
+      if (autoPlayRef.current) clearInterval(autoPlayRef.current);
+    };
+  }, [isAutoPlaying, hasMultipleImages, allImages]);
+
+  const pauseAutoPlay = () => setIsAutoPlaying(false);
+  const resumeAutoPlay = () => setIsAutoPlaying(true);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -157,20 +178,40 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
     )
     .slice(0, 3);
 
-  // Lightbox navigation & keyboard
+  // Image navigation
+  const goToImage = (index: number) => {
+    setSelectedImageIndex(index);
+    setSelectedImage(allImages[index]);
+    pauseAutoPlay();
+    setTimeout(resumeAutoPlay, 6000);
+  };
+
+  const nextImage = useCallback(() => {
+    const next = (selectedImageIndex + 1) % allImages.length;
+    goToImage(next);
+  }, [selectedImageIndex, allImages.length]);
+
+  const prevImage = useCallback(() => {
+    const prev = (selectedImageIndex - 1 + allImages.length) % allImages.length;
+    goToImage(prev);
+  }, [selectedImageIndex, allImages.length]);
+
+  // Lightbox
   const openLightbox = (index: number) => {
     setSelectedImageIndex(index);
     setSelectedImage(allImages[index]);
     setLightboxOpen(true);
     setZoomLevel(1);
+    pauseAutoPlay();
   };
 
   const closeLightbox = () => {
     setLightboxOpen(false);
     setZoomLevel(1);
+    resumeAutoPlay();
   };
 
-  const nextImage = useCallback(() => {
+  const lightboxNext = useCallback(() => {
     setSelectedImageIndex((prev) => {
       const next = (prev + 1) % allImages.length;
       setSelectedImage(allImages[next]);
@@ -179,7 +220,7 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
     });
   }, [allImages]);
 
-  const prevImage = useCallback(() => {
+  const lightboxPrev = useCallback(() => {
     setSelectedImageIndex((prev) => {
       const prevIdx = (prev - 1 + allImages.length) % allImages.length;
       setSelectedImage(allImages[prevIdx]);
@@ -188,19 +229,16 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
     });
   }, [allImages]);
 
-  const zoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 3));
-  const zoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 1));
-
   useEffect(() => {
     if (!lightboxOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowRight") nextImage();
-      if (e.key === "ArrowLeft") prevImage();
+      if (e.key === "ArrowRight") lightboxNext();
+      if (e.key === "ArrowLeft") lightboxPrev();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxOpen, nextImage, prevImage]);
+  }, [lightboxOpen, lightboxNext, lightboxPrev]);
 
   useEffect(() => {
     if (lightboxOpen) {
@@ -214,10 +252,7 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
   }, [lightboxOpen]);
 
   return (
-    <div
-      className="bg-white text-black pt-[70px]"
-      style={{ backgroundColor: "var(--color-white, #FFFFFF)", color: "var(--color-black, #000000)" }}
-    >
+    <div className="bg-white text-charcoal">
       {/* Toast notification */}
       {toastMessage && (
         <div
@@ -234,177 +269,180 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
         </div>
       )}
 
-      {/* Breadcrumb + Back Button */}
-      <div className="container-custom py-3 sm:py-4 text-sm border-b border-gray-200">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap items-center gap-1 text-xs sm:text-sm" aria-label="Breadcrumb">
-            <Link href="/" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
-              Home
+      {/* Breadcrumb */}
+      <div className="border-b border-green-100/60 bg-green-50/30">
+        <div className="container-custom py-3 px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
+              <Link href="/" className="text-green-700 hover:text-green-900 transition">Home</Link>
+              <span className="text-green-300">/</span>
+              <Link href="/collections" className="text-green-700 hover:text-green-900 transition">Collections</Link>
+              <span className="text-green-300">/</span>
+              <Link href={`/collections/${artifact.category}`} className="text-green-700 hover:text-green-900 transition">
+                {categoryName}
+              </Link>
+              <span className="text-green-300">/</span>
+              <span className="text-green-800/80 font-medium truncate max-w-[120px] sm:max-w-xs" aria-current="page">
+                {artifact.nameEn}
+              </span>
+            </nav>
+            <Link
+              href={`/collections/${artifact.category}`}
+              className="inline-flex items-center gap-1 text-sm text-green-700 hover:text-green-900 transition shrink-0"
+            >
+              <FiArrowLeft size={14} /> Back to {categoryName}
             </Link>
-            <span className="text-gray-400">/</span>
-            <Link href="/collections" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
-              Collections
-            </Link>
-            <span className="text-gray-400">/</span>
-            <Link href={`/collections/${artifact.category}`} className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
-              {categoryName}
-            </Link>
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-600 truncate max-w-[150px] sm:max-w-xs" aria-current="page">
-              {artifact.nameEn}
-            </span>
-          </nav>
-          <Link
-            href={`/collections/${artifact.category}`}
-            className="inline-flex items-center gap-1 text-sm text-gray-600 hover:opacity-70 transition shrink-0"
-            style={{ color: "var(--color-green, #4A7C59)" }}
-          >
-            <FiArrowLeft size={14} /> Back to {categoryName}
-          </Link>
+          </div>
         </div>
       </div>
 
-      <div className="container-custom py-6 sm:py-8 md:py-12">
-        <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-          {/* Left: Image gallery */}
-          <div>
-            <div className="relative h-72 xs:h-80 sm:h-96 md:h-[450px] rounded-xl overflow-hidden bg-gray-100 border border-gray-200 group cursor-pointer">
-              <Image
-                key={selectedImage}
-                src={selectedImage}
-                alt={artifact.nameEn}
-                fill
-                className="object-contain p-3 sm:p-4 transition-opacity duration-300"
-                sizes="(max-width: 768px) 100vw, 50vw"
-                priority
-              />
+      {/* Hero with Carousel */}
+      <section className="relative bg-gradient-to-r from-green-900 to-green-700 text-white py-12 md:py-20 overflow-hidden">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{ backgroundImage: "url('/images/heroimage.jpg')" }}
+        />
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="container-custom relative z-10 px-4 sm:px-6">
+          <div className="grid md:grid-cols-2 gap-8 items-center">
+            {/* Left: Text */}
+            <div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold mb-3 drop-shadow">
+                {artifact.nameEn}
+              </h1>
+              {(artifact.nameSo || artifact.nameAr) && (
+                <p className="text-lg text-amber-300/90 mb-4">
+                  {artifact.nameSo} {artifact.nameAr && `| ${artifact.nameAr}`}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-4 text-sm sm:text-base text-green-50/80">
+                <span className="flex items-center gap-1.5">
+                  <FiCalendar size={16} /> {artifact.era}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <FiTag size={16} /> {categoryName}
+                </span>
+                {artifact.foundAt && (
+                  <span className="flex items-center gap-1.5">
+                    <FiMapPin size={16} /> {artifact.foundAt}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-3 mt-6">
+                <button
+                  onClick={handleAddToResearchList}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-400 ${
+                    isBookmarked
+                      ? "bg-amber-500 text-white hover:bg-amber-600"
+                      : "bg-white text-green-900 hover:bg-green-50"
+                  }`}
+                >
+                  <FiBookmark size={16} />
+                  {isBookmarked ? "In Research List" : "Add to Research List"}
+                </button>
+                <button
+                  onClick={handleDownloadInfoSheet}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border-2 border-white/60 text-white hover:bg-white/10 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
+                >
+                  <FiDownload size={16} /> Info Sheet
+                </button>
+                <button
+                  onClick={handleCopyLink}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold border-2 border-white/60 text-white hover:bg-white/10 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
+                >
+                  <FiShare2 size={16} /> Share
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Carousel with dots and arrows */}
+            <div
+              className="relative h-64 sm:h-80 md:h-96 rounded-xl overflow-hidden bg-black/20 shadow-xl border border-white/10"
+              onMouseEnter={pauseAutoPlay}
+              onMouseLeave={resumeAutoPlay}
+            >
+              {/* Image with fade transition */}
+              <div className="relative w-full h-full transition-opacity duration-500 ease-in-out">
+                <Image
+                  key={selectedImage}
+                  src={selectedImage}
+                  alt={artifact.nameEn}
+                  fill
+                  className="object-contain p-4"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  priority
+                />
+              </div>
+
+              {/* Image counter badge */}
+              {hasMultipleImages && (
+                <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white text-xs px-2.5 py-1 rounded-full">
+                  {selectedImageIndex + 1} / {allImages.length}
+                </div>
+              )}
+
+              {/* Fullscreen button */}
               <button
                 onClick={() => openLightbox(selectedImageIndex)}
-                className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-sm text-white p-2.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-green"
+                className="absolute bottom-3 right-3 bg-black/50 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                 aria-label="Open fullscreen gallery"
               >
                 <FiMaximize2 size={18} />
               </button>
-            </div>
 
-            {/* Thumbnails */}
-            {allImages.length > 1 && (
-              <div className="flex gap-3 mt-4 overflow-x-auto pb-2 scrollbar-thin snap-x">
-                {allImages.map((img, idx) => (
+              {/* Navigation arrows (only if multiple images) */}
+              {hasMultipleImages && (
+                <>
                   <button
-                    key={idx}
-                    onClick={() => {
-                      setSelectedImage(img);
-                      setSelectedImageIndex(idx);
-                    }}
-                    className={`relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-md overflow-hidden border-2 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green ${
-                      selectedImage === img
-                        ? "border-green ring-2 ring-green/30"
-                        : "border-transparent hover:border-green/50"
-                    }`}
-                    aria-label={`View image ${idx + 1}`}
+                    onClick={prevImage}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 backdrop-blur-sm text-white p-2 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    aria-label="Previous image"
                   >
-                    <Image src={img} alt={`Thumbnail ${idx + 1}`} fill className="object-cover" />
+                    <FiChevronLeft size={20} />
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
+                  <button
+                    onClick={nextImage}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 backdrop-blur-sm text-white p-2 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    aria-label="Next image"
+                  >
+                    <FiChevronRight size={20} />
+                  </button>
+                </>
+              )}
 
-          {/* Right: Details panel */}
-          <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-serif font-bold mb-2" style={{ color: "var(--color-green, #4A7C59)" }}>
-              {artifact.nameEn}
-            </h1>
-            {(artifact.nameSo || artifact.nameAr) && (
-              <p className="text-sm font-medium mb-4" style={{ color: "var(--color-red, #C8102E)" }}>
-                {artifact.nameSo} {artifact.nameAr && `| ${artifact.nameAr}`}
-              </p>
-            )}
-
-            <div className="grid grid-cols-1 xs:grid-cols-2 gap-4 p-4 sm:p-5 bg-gray-50 rounded-xl mb-6">
-              <div className="flex items-start gap-3">
-                <FiCalendar className="mt-0.5 flex-shrink-0" style={{ color: "var(--color-red, #C8102E)" }} size={18} />
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide">Era</p>
-                  <p className="font-medium text-sm sm:text-base text-black">{artifact.era}</p>
-                </div>
-              </div>
-              {artifact.foundAt && (
-                <div className="flex items-start gap-3">
-                  <FiMapPin className="mt-0.5 flex-shrink-0" style={{ color: "var(--color-red, #C8102E)" }} size={18} />
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Found at</p>
-                    <p className="font-medium text-sm sm:text-base text-black">{artifact.foundAt}</p>
-                  </div>
+              {/* Dot indicators */}
+              {hasMultipleImages && (
+                <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex gap-2">
+                  {allImages.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => goToImage(idx)}
+                      className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                        idx === selectedImageIndex
+                          ? "bg-white w-6"
+                          : "bg-white/40 hover:bg-white/70"
+                      }`}
+                      aria-label={`Go to image ${idx + 1}`}
+                    />
+                  ))}
                 </div>
               )}
-              <div className="flex items-start gap-3">
-                <FiTag className="mt-0.5 flex-shrink-0" style={{ color: "var(--color-red, #C8102E)" }} size={18} />
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide">Category</p>
-                  <p className="font-medium text-sm sm:text-base text-black">{categoryName}</p>
-                </div>
-              </div>
-              {artifact.material && (
-                <div className="flex items-start gap-3">
-                  <FiPackage className="mt-0.5 flex-shrink-0" style={{ color: "var(--color-red, #C8102E)" }} size={18} />
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Material</p>
-                    <p className="font-medium text-sm sm:text-base text-black">{artifact.material}</p>
-                  </div>
-                </div>
-              )}
-              {artifact.condition && (
-                <div className="flex items-start gap-3">
-                  <FiCheckCircle className="mt-0.5 flex-shrink-0" style={{ color: "var(--color-red, #C8102E)" }} size={18} />
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wide">Condition</p>
-                    <p className="font-medium text-sm sm:text-base text-black">{artifact.condition}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={handleAddToResearchList}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green ${
-                  isBookmarked
-                    ? "bg-green text-white"
-                    : "bg-green text-white hover:opacity-90"
-                }`}
-                style={{ backgroundColor: "var(--color-green, #4A7C59)" }}
-              >
-                <FiBookmark size={16} />
-                {isBookmarked ? "In Research List" : "Add to Research List"}
-              </button>
-              <button
-                onClick={handleDownloadInfoSheet}
-                className="border px-4 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 hover:bg-green/10 transition focus:outline-none focus:ring-2 focus:ring-green"
-                style={{ borderColor: "var(--color-green, #4A7C59)", color: "var(--color-green, #4A7C59)" }}
-              >
-                <FiDownload size={16} /> Info Sheet
-              </button>
-              <button
-                onClick={handleCopyLink}
-                className="border border-gray-300 text-gray-700 px-4 py-2.5 rounded-full text-sm flex items-center gap-2 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-green"
-              >
-                <FiShare2 size={16} /> Share
-              </button>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Tabs Section */}
-        <div className="mt-12 border-t border-gray-200 pt-8">
-          <div className="flex flex-nowrap sm:flex-wrap gap-4 sm:gap-6 overflow-x-auto border-b border-gray-200 pb-0 scrollbar-thin">
+      {/* Main content: Tabs, description, related */}
+      <div className="container-custom py-8 md:py-12 px-4 sm:px-6">
+        {/* Tabs */}
+        <div className="border-b border-green-100/60">
+          <div className="flex flex-nowrap sm:flex-wrap gap-4 sm:gap-6 overflow-x-auto scrollbar-thin pb-0">
             <button
               onClick={() => setActiveTab("details")}
               className={`whitespace-nowrap pb-3 font-semibold transition text-sm sm:text-base ${
                 activeTab === "details"
-                  ? "border-b-2 border-green text-green"
-                  : "text-gray-500 hover:text-green"
+                  ? "border-b-2 border-amber-500 text-green-800"
+                  : "text-gray-500 hover:text-green-700"
               }`}
             >
               Details
@@ -414,8 +452,8 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
                 onClick={() => setActiveTab("provenance")}
                 className={`whitespace-nowrap pb-3 font-semibold transition text-sm sm:text-base ${
                   activeTab === "provenance"
-                    ? "border-b-2 border-green text-green"
-                    : "text-gray-500 hover:text-green"
+                    ? "border-b-2 border-amber-500 text-green-800"
+                    : "text-gray-500 hover:text-green-700"
                 }`}
               >
                 Provenance
@@ -426,39 +464,65 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
                 onClick={() => setActiveTab("research")}
                 className={`whitespace-nowrap pb-3 font-semibold transition text-sm sm:text-base ${
                   activeTab === "research"
-                    ? "border-b-2 border-green text-green"
-                    : "text-gray-500 hover:text-green"
+                    ? "border-b-2 border-amber-500 text-green-800"
+                    : "text-gray-500 hover:text-green-700"
                 }`}
               >
                 Research
               </button>
             )}
           </div>
-          <div className="mt-6 prose prose-sm sm:prose-base md:prose-lg max-w-none prose-p:text-gray-700 prose-headings:text-green">
-            {activeTab === "details" && <p>{artifact.description}</p>}
-            {activeTab === "provenance" && artifact.provenance && <p>{artifact.provenance}</p>}
-            {activeTab === "research" && artifact.research && <p>{artifact.research}</p>}
-          </div>
         </div>
+
+        <div className="mt-6 prose prose-sm sm:prose-base md:prose-lg max-w-none prose-p:text-gray-700 prose-headings:text-green-800">
+          {activeTab === "details" && <p>{artifact.description}</p>}
+          {activeTab === "provenance" && artifact.provenance && <p>{artifact.provenance}</p>}
+          {activeTab === "research" && artifact.research && <p>{artifact.research}</p>}
+        </div>
+
+        {/* Additional metadata */}
+        {(artifact.material || artifact.condition) && (
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-green-50/50 rounded-xl border border-green-100/60">
+            {artifact.material && (
+              <div className="flex items-start gap-3">
+                <FiPackage className="mt-0.5 text-amber-600" size={18} />
+                <div>
+                  <p className="text-xs text-green-700/60 uppercase tracking-wide">Material</p>
+                  <p className="font-medium text-sm sm:text-base text-green-900">{artifact.material}</p>
+                </div>
+              </div>
+            )}
+            {artifact.condition && (
+              <div className="flex items-start gap-3">
+                <FiCheckCircle className="mt-0.5 text-amber-600" size={18} />
+                <div>
+                  <p className="text-xs text-green-700/60 uppercase tracking-wide">Condition</p>
+                  <p className="font-medium text-sm sm:text-base text-green-900">{artifact.condition}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Related Artifacts */}
         {relatedArtifacts.length > 0 && (
           <div className="mt-16">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold mb-6" style={{ color: "var(--color-green, #4A7C59)" }}>
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-green-800 mb-6">
               Related Artifacts
             </h2>
             <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
               {relatedArtifacts.map((rel) => (
-                <ArtifactCard
-                  key={rel.slug}
-                  id={rel.slug}
-                  name={rel.nameEn}
-                  category={rel.category}
-                  image={rel.image}
-                  description={rel.description}
-                  era={rel.era}
-                  showDetailsButton={true}
-                />
+                <div key={rel.slug} className="transform transition duration-300 hover:scale-[1.02]">
+                  <ArtifactCard
+                    id={rel.slug}
+                    name={rel.nameEn}
+                    category={rel.category}
+                    image={rel.image}
+                    description={rel.description}
+                    era={rel.era}
+                    showDetailsButton={true}
+                  />
+                </div>
               ))}
             </div>
           </div>
@@ -500,22 +564,22 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
 
             <div className="absolute top-4 right-4 flex gap-2">
               <button
-                onClick={zoomIn}
-                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-green"
+                onClick={() => setZoomLevel((prev) => Math.min(prev + 0.25, 3))}
+                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                 aria-label="Zoom in"
               >
                 <FiMaximize2 size={20} />
               </button>
               <button
-                onClick={zoomOut}
-                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-green"
+                onClick={() => setZoomLevel((prev) => Math.max(prev - 0.25, 1))}
+                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                 aria-label="Zoom out"
               >
                 <FiMaximize2 size={20} className="rotate-180" />
               </button>
               <button
                 onClick={closeLightbox}
-                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-green"
+                className="bg-white/20 backdrop-blur-sm text-white p-2.5 rounded-full hover:bg-white/40 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                 aria-label="Close lightbox"
               >
                 <FiX size={20} />
@@ -525,15 +589,15 @@ ${artifact.research ? `Research:\n${artifact.research}` : ""}
             {allImages.length > 1 && (
               <>
                 <button
-                  onClick={prevImage}
-                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 bg-black/50 backdrop-blur-sm text-white p-2 sm:p-3 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-green"
+                  onClick={lightboxPrev}
+                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 bg-black/50 backdrop-blur-sm text-white p-2 sm:p-3 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                   aria-label="Previous image"
                 >
                   <FiChevronLeft size={24} />
                 </button>
                 <button
-                  onClick={nextImage}
-                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 bg-black/50 backdrop-blur-sm text-white p-2 sm:p-3 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-green"
+                  onClick={lightboxNext}
+                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 bg-black/50 backdrop-blur-sm text-white p-2 sm:p-3 rounded-full hover:bg-black/70 transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                   aria-label="Next image"
                 >
                   <FiChevronRight size={24} />

@@ -53,11 +53,23 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon_icons/favicon.ico", sizes: "any" },
-      { url: "/favicon_icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon_icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      {
+        url: "/favicon_icons/favicon-16x16.png",
+        sizes: "16x16",
+        type: "image/png",
+      },
+      {
+        url: "/favicon_icons/favicon-32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
     ],
     apple: [
-      { url: "/favicon_icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      {
+        url: "/favicon_icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
     ],
   },
   manifest: "/manifest.json",
@@ -82,8 +94,16 @@ export default function RootLayout({
         className={`${playfair.variable} ${inter.variable} font-sans antialiased`}
       >
         <LanguageProvider>
-          {/* Wrapper that conditionally renders Header/Footer based on route */}
-          <LayoutWrapper>{children}</LayoutWrapper>
+          {/* 
+            ✅ Responsive padding to avoid overlap with fixed header.
+            - Mobile (default): pt-16 (4rem / 64px) – less whitespace on small screens
+            - Tablet (md): pt-20 (5rem / 80px)
+            - Desktop (lg): pt-20 (5rem) – matches your original desktop preference
+            - You can also keep md:pt-24 if you prefer, but I set it to pt-20 for consistency with lg.
+          */}
+          <main className="pt-16 md:pt-20 lg:pt-20">
+            <LayoutWrapper>{children}</LayoutWrapper>
+          </main>
         </LanguageProvider>
       </body>
     </html>

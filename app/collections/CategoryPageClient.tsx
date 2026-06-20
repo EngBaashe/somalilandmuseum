@@ -1,27 +1,41 @@
+// app/collections/CategoryPageClient.tsx
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { FiSearch, FiFilter, FiX, FiArrowLeft } from "react-icons/fi";
-import { artifacts, categories } from "./data";
 import ArtifactCard from "../components/ArtifactCard";
 
 const ITEMS_PER_PAGE = 6;
 
-interface CategoryPageClientProps {
-  categorySlug: string;
+interface Artifact {
+  slug: string;
+  nameEn: string;
+  category: string;
+  image: string;
+  description: string;
+  era: string;
+  nameAr?: string;
 }
 
-export default function CategoryPageClient({ categorySlug }: CategoryPageClientProps) {
+interface CategoryPageClientProps {
+  categoryName: string;
+  categoryDescription: string;
+  initialArtifacts: Artifact[];
+}
+
+export default function CategoryPageClient({
+  categoryName,
+  categoryDescription,
+  initialArtifacts,
+}: CategoryPageClientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
+  const filterBarRef = useRef<HTMLDivElement>(null);
 
-  const category = categories.find(c => c.slug === categorySlug);
-  if (!category) return <div>Category not found</div>;
-
-  // Dynamic header height for sticky search bar
+  // Dynamic header height for sticky bar
   useEffect(() => {
     const header = document.querySelector("header");
     if (!header) return;
@@ -44,159 +58,152 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
     };
   }, []);
 
-  // Prevent body scroll when mobile filters open
+  // Lock body scroll when mobile filters open
   useEffect(() => {
     if (showMobileFilters) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
     }
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return () => { document.body.style.overflow = ""; };
   }, [showMobileFilters]);
 
-  const filteredArtifacts = useMemo(() => {
-    return artifacts.filter((artifact) => {
-      const matchesSearch = artifact.nameEn.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        artifact.description.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = artifact.category === categorySlug;
-      return matchesSearch && matchesCategory;
-    });
-  }, [searchTerm, categorySlug]);
+  // Filter only by search term – category is already pre‑filtered on the server
+  const filteredArtifacts = initialArtifacts.filter((artifact) =>
+    artifact.nameEn.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    artifact.description.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const displayedArtifacts = filteredArtifacts.slice(0, visibleCount);
   const hasMore = visibleCount < filteredArtifacts.length;
-  const loadMore = () => setVisibleCount(prev => prev + ITEMS_PER_PAGE);
+  const loadMore = () => setVisibleCount((prev) => prev + ITEMS_PER_PAGE);
   const clearSearch = () => setSearchTerm("");
 
   return (
-    <div
-      className="bg-white text-black pt-[70px]"
-      style={{ backgroundColor: "var(--color-white, #FFFFFF)", color: "var(--color-black, #000000)" }}
-    >
-      {/* Breadcrumb + Back Button (above hero) */}
-      <div className="container-custom py-4 text-sm border-b border-gray-200">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap items-center gap-1 text-xs sm:text-sm" aria-label="Breadcrumb">
-            <Link href="/" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
-              Home
+    <div className="bg-white text-charcoal">
+      {/* Breadcrumb + Back Button */}
+      <div className="border-b border-green-100/60 bg-green-50/30">
+        <div className="container-custom py-3 px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
+              <Link href="/" className="text-green-700 hover:text-green-900 transition">Home</Link>
+              <span className="text-green-300">/</span>
+              <Link href="/collections" className="text-green-700 hover:text-green-900 transition">Collections</Link>
+              <span className="text-green-300">/</span>
+              <span className="text-green-800/80 font-medium" aria-current="page">{categoryName}</span>
+            </nav>
+            <Link
+              href="/collections"
+              className="inline-flex items-center gap-1 text-sm text-green-700 hover:text-green-900 transition shrink-0"
+            >
+              <FiArrowLeft size={14} /> Back to Collections
             </Link>
-            <span className="text-gray-400">/</span>
-            <Link href="/collections" className="hover:opacity-70 transition" style={{ color: "var(--color-green, #4A7C59)" }}>
-              Collections
-            </Link>
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-600" aria-current="page">{category.name}</span>
-          </nav>
-          <Link
-            href="/collections"
-            className="inline-flex items-center gap-1 text-sm text-gray-600 hover:opacity-70 transition shrink-0"
-            style={{ color: "var(--color-green, #4A7C59)" }}
-          >
-            <FiArrowLeft size={14} /> Back to Collections
-          </Link>
+          </div>
         </div>
       </div>
 
-      {/* Hero section */}
-      <section className="relative py-12 md:py-20 overflow-hidden" style={{ backgroundColor: "var(--color-green, #4A7C59)" }}>
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-r from-green-900 to-green-700 text-white py-16 md:py-24 overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: "url('/images/heroimage.jpg')" }}
         />
         <div className="absolute inset-0 bg-black/30" />
-        <div className="container-custom relative z-10 text-center px-4 sm:px-6 text-white">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold mb-3">
-            {category.name}
+        <div className="container-custom relative z-10 text-center px-4 sm:px-6">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold mb-3 drop-shadow">
+            {categoryName}
           </h1>
-          <div
-            className="w-20 h-1 mx-auto mb-5"
-            style={{ backgroundColor: "var(--color-red, #C8102E)" }}
-          />
-          <p className="text-base md:text-xl max-w-2xl mx-auto text-white/90">
-            {category.description}
+          <div className="w-20 h-1 bg-amber-400 mx-auto mb-5" />
+          <p className="text-lg md:text-xl max-w-2xl mx-auto text-green-50/90 px-2">
+            {categoryDescription}
           </p>
-          <p className="text-sm md:text-base mt-3 text-white/70 italic">
-            {category.count} artifacts
+          <p className="text-sm md:text-base mt-3 text-green-50/70 italic">
+            {initialArtifacts.length} artifacts in this collection
           </p>
         </div>
       </section>
 
-      {/* Sticky Search Bar - dynamic top */}
+      {/* Sticky Search Bar */}
       <div
-        className="sticky z-30 bg-white border-b border-gray-200 shadow-sm"
+        ref={filterBarRef}
+        className="sticky z-30 bg-white border-b border-green-100/60 shadow-sm"
         style={{ top: `${headerHeight}px` }}
       >
-        <div className="container-custom py-3 md:py-4 px-4 sm:px-6">
+        <div className="container-custom py-3 px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative flex-1">
-              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <div className="relative flex-1 max-w-md">
+              <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-green-400" />
               <input
                 type="text"
-                placeholder="Search artifacts..."
+                placeholder="Search in this category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-gray-300 bg-white text-black placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green text-base"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full border border-green-200 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-200 bg-white text-base"
               />
             </div>
-            <button
-              onClick={() => setShowMobileFilters(true)}
-              className="md:hidden flex items-center justify-center gap-1 px-4 py-2 rounded-full font-medium"
-              style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
-            >
-              <FiFilter size={16} /> Filters
-            </button>
+            <div className="flex items-center gap-2">
+              {searchTerm && (
+                <button
+                  onClick={clearSearch}
+                  className="text-sm text-green-700 underline underline-offset-2 hover:text-green-900 whitespace-nowrap"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                onClick={() => setShowMobileFilters(true)}
+                className="md:hidden flex items-center gap-1 px-4 py-2 rounded-full bg-green-600 text-white font-medium text-sm shadow-sm"
+              >
+                <FiFilter size={16} /> Filters
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Filter Modal */}
+      {/* Mobile Filter Bottom Sheet */}
       {showMobileFilters && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm transition-all"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm transition-opacity"
           onClick={() => setShowMobileFilters(false)}
         >
           <div
-            className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl p-5 max-h-[85vh] overflow-y-auto"
+            className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl p-6 max-h-[85vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
+            style={{ animation: "slide-up 0.3s ease-out" }}
           >
-            <div className="flex justify-between items-center mb-5">
-              <h3 className="font-bold text-xl" style={{ color: "var(--color-green, #4A7C59)" }}>
-                Filter Artifacts
-              </h3>
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="font-bold text-xl text-green-800">Filter Artifacts</h3>
               <button
                 onClick={() => setShowMobileFilters(false)}
-                className="p-2 rounded-full hover:bg-gray-100 transition"
-                aria-label="Close"
+                className="p-2 rounded-full hover:bg-green-50 transition"
+                aria-label="Close filters"
               >
                 <FiX size={24} />
               </button>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
-                <label className="block text-sm font-medium mb-2 text-gray-700">Search</label>
+                <label className="block text-sm font-medium text-green-700 mb-2">Search</label>
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full p-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-green"
+                  className="w-full p-3 border border-green-200 rounded-xl text-base focus:ring-2 focus:ring-green-300"
                   placeholder="Search artifacts..."
                 />
               </div>
             </div>
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 mt-8">
               <button
-                onClick={clearSearch}
-                className="flex-1 py-3 border rounded-full font-medium transition"
-                style={{ borderColor: "var(--color-green, #4A7C59)", color: "var(--color-green, #4A7C59)" }}
+                onClick={() => { clearSearch(); setShowMobileFilters(false); }}
+                className="flex-1 py-3 border border-green-600 text-green-600 rounded-xl font-medium hover:bg-green-50 transition"
               >
                 Clear
               </button>
               <button
                 onClick={() => setShowMobileFilters(false)}
-                className="flex-1 py-3 rounded-full font-medium transition hover:opacity-90"
-                style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
+                className="flex-1 py-3 bg-green-600 text-white rounded-xl font-medium hover:bg-green-700 transition"
               >
                 Apply
               </button>
@@ -209,12 +216,11 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
       <section className="py-12 md:py-16">
         <div className="container-custom px-4 sm:px-6">
           {filteredArtifacts.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-lg text-gray-500">No artifacts match your search.</p>
+            <div className="text-center py-16">
+              <p className="text-lg text-green-600/70">No artifacts match your search.</p>
               <button
                 onClick={clearSearch}
-                className="mt-4 underline font-medium"
-                style={{ color: "var(--color-red, #C8102E)" }}
+                className="mt-4 text-amber-600 underline font-medium hover:text-amber-800"
               >
                 Clear search
               </button>
@@ -223,33 +229,49 @@ export default function CategoryPageClient({ categorySlug }: CategoryPageClientP
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {displayedArtifacts.map((artifact) => (
-                  <ArtifactCard
-                    key={artifact.slug}
-                    id={artifact.slug}
-                    name={artifact.nameEn}
-                    category={artifact.category}
-                    image={artifact.image}
-                    description={artifact.description}
-                    era={artifact.era}
-                    showDetailsButton={true}
-                  />
+                  <div key={artifact.slug} className="transform transition duration-300 hover:scale-[1.02]">
+                    <ArtifactCard
+                      id={artifact.slug}
+                      name={artifact.nameEn}
+                      category={artifact.category}
+                      image={artifact.image}
+                      description={artifact.description}
+                      era={artifact.era}
+                      showDetailsButton={true}
+                    />
+                  </div>
                 ))}
               </div>
               {hasMore && (
-                <div className="text-center mt-10 md:mt-12">
+                <div className="text-center mt-12">
                   <button
                     onClick={loadMore}
-                    className="px-6 py-3 sm:px-8 sm:py-3 rounded-full font-semibold transition shadow-md hover:opacity-90 text-base"
-                    style={{ backgroundColor: "var(--color-green, #4A7C59)", color: "white" }}
+                    className="px-8 py-3 bg-green-600 text-white rounded-full font-semibold hover:bg-green-700 transition shadow-md text-base inline-flex items-center gap-2"
                   >
                     Load more artifacts
                   </button>
                 </div>
               )}
+              <p className="text-center text-sm text-green-600/60 mt-6">
+                Showing {displayedArtifacts.length} of {filteredArtifacts.length} artifacts
+              </p>
             </>
           )}
         </div>
       </section>
+
+      <style jsx>{`
+        @keyframes slide-up {
+          from {
+            transform: translateY(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
+        }
+      `}</style>
     </div>
   );
 }

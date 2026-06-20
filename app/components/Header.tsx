@@ -1,14 +1,46 @@
+// app/components/Header.tsx
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { FiMenu, FiX, FiChevronDown, FiGlobe, FiSearch } from "react-icons/fi";
+import { FiMenu, FiX, FiChevronDown, FiGlobe, FiSearch, FiCalendar } from "react-icons/fi";
 import { useLanguage } from "./LanguageProvider";
+import BookingModal from "./BookingModal";
+
+// 🔹 Static link arrays – moved outside to avoid re‑creation
+const collectionsLinks = [
+  { href: "/collections/library", label: "Library" },
+  { href: "/collections/oral-history", label: "Oral History" },
+];
+
+const newsLinks = [
+  { href: "/news", label: "News" },
+  { href: "/events", label: "Events" }, // will be replaced with t("nav.events") inside component
+];
+
+const museumLinks = [
+  { href: "/museum/about", label: "About" },
+  { href: "/museum/history", label: "History" },
+  { href: "/museum/leadership", label: "Leadership" },
+];
+
+const visitLinks = [
+  { href: "/visit/hours", label: "Hours" },
+  { href: "/visit/location", label: "Location" },
+  { href: "/visit/tickets", label: "Tickets" },
+];
+
+const languages = [
+  { code: "en", label: "English" },
+  { code: "so", label: "Soomaali" },
+  { code: "ar", label: "العربية" },
+];
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCollectionsDropdownOpen, setIsCollectionsDropdownOpen] = useState(false);
   const [isMuseumDropdownOpen, setIsMuseumDropdownOpen] = useState(false);
   const [isVisitDropdownOpen, setIsVisitDropdownOpen] = useState(false);
   const [isNewsDropdownOpen, setIsNewsDropdownOpen] = useState(false);
@@ -18,6 +50,8 @@ const Header = () => {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+
   const pathname = usePathname();
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
@@ -26,10 +60,12 @@ const Header = () => {
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const scrollRAFRef = useRef<number | null>(null);
 
-  // Scroll & menu behaviour
-  useEffect(() => {
-    const handleScroll = () => {
+  // 🔹 Throttled scroll handler using requestAnimationFrame
+  const handleScroll = useCallback(() => {
+    if (scrollRAFRef.current) return;
+    scrollRAFRef.current = requestAnimationFrame(() => {
       const currentScrollY = window.scrollY;
       setIsScrolled(currentScrollY > 10);
       if (currentScrollY > lastScrollY && currentScrollY > 80) {
@@ -38,11 +74,22 @@ const Header = () => {
         setIsVisible(true);
       }
       setLastScrollY(currentScrollY);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+      scrollRAFRef.current = null;
+    });
   }, [lastScrollY]);
 
+  useEffect(() => {
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollRAFRef.current) {
+        cancelAnimationFrame(scrollRAFRef.current);
+        scrollRAFRef.current = null;
+      }
+    };
+  }, [handleScroll]);
+
+  // Close menu, lang dropdown, search on route change
   useEffect(() => {
     setIsMenuOpen(false);
     setIsLangDropdownOpen(false);
@@ -50,6 +97,7 @@ const Header = () => {
     setSearchQuery("");
   }, [pathname]);
 
+  // Click outside language dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
@@ -60,6 +108,7 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Click outside search
   useEffect(() => {
     const handleClickOutsideSearch = (event: MouseEvent) => {
       if (isSearchActive && searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
@@ -72,10 +121,12 @@ const Header = () => {
     return () => document.removeEventListener("mousedown", handleClickOutsideSearch);
   }, [isSearchActive]);
 
+  // Focus input when search opens
   useEffect(() => {
     if (isSearchActive && searchInputRef.current) searchInputRef.current.focus();
   }, [isSearchActive]);
 
+  // Escape key to close search
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isSearchActive) {
@@ -87,6 +138,7 @@ const Header = () => {
     return () => document.removeEventListener("keydown", handleEsc);
   }, [isSearchActive]);
 
+  // Toggle handlers
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const closeMenu = () => setIsMenuOpen(false);
   const toggleLangDropdown = () => setIsLangDropdownOpen(!isLangDropdownOpen);
@@ -98,6 +150,7 @@ const Header = () => {
     setIsSearchActive(false);
     setSearchQuery("");
   };
+  const toggleBooking = () => setIsBookingOpen(!isBookingOpen);
 
   const handleLanguageSelect = (lang: "en" | "so" | "ar") => {
     setLanguage(lang);
@@ -112,20 +165,16 @@ const Header = () => {
     }
   };
 
-  const newsLinks = [
-    { href: "/news", label: "News" },
-    { href: "/events", label: t("nav.events") },
-  ];
-  const museumLinks = [
-    { href: "/museum/about", label: t("nav.about") },
-    { href: "/museum/history", label: t("nav.history") },
-    { href: "/museum/leadership", label: "Leadership" },
-  ];
-  const visitLinks = [
-    { href: "/visit/hours", label: "Hours" },
-    { href: "/visit/location", label: "Location" },
-    { href: "/visit/tickets", label: "Tickets" },
-  ];
+  // Build dynamic labels with translations
+  const newsLinksWithTranslation = newsLinks.map(link => ({
+    ...link,
+    label: link.href === "/events" ? t("nav.events") : link.label,
+  }));
+
+  const museumLinksWithTranslation = museumLinks.map(link => ({
+    ...link,
+    label: link.href === "/museum/about" ? t("nav.about") : link.href === "/museum/history" ? t("nav.history") : link.label,
+  }));
 
   const isActive = (path: string) => pathname === path;
   const headerBgClass = isScrolled ? "bg-green/80 backdrop-blur-md shadow-lg" : "bg-green";
@@ -143,7 +192,7 @@ const Header = () => {
             isScrolled ? "py-2 md:py-3" : "py-3 md:py-4"
           }`}
         >
-          {/* Logo - improved for small screens */}
+          {/* Logo */}
           <Link
             href="/"
             className="flex items-center gap-2 sm:gap-3 group flex-shrink min-w-0"
@@ -180,18 +229,49 @@ const Header = () => {
             >
               {t("nav.home")}
             </Link>
-            <Link
-              href="/collections"
-              className={`px-2 xl:px-3 py-2 text-white text-sm xl:text-base transition relative whitespace-nowrap ${
-                isActive("/collections")
-                  ? "after:absolute after:bottom-0 after:left-2 after:right-2 after:h-0.5 after:bg-white after:rounded-full"
-                  : "hover:after:absolute hover:after:bottom-0 hover:after:left-2 hover:after:right-2 hover:after:h-0.5 hover:after:bg-white/70"
-              }`}
-            >
-              {t("nav.collections")}
-            </Link>
 
-            {/* News & Events Dropdown */}
+            {/* Collections Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setIsCollectionsDropdownOpen(true)}
+              onMouseLeave={() => setIsCollectionsDropdownOpen(false)}
+            >
+              <Link
+                href="/collections"
+                className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-white text-sm xl:text-base transition relative whitespace-nowrap ${
+                  isActive("/collections")
+                    ? "after:absolute after:bottom-0 after:left-2 after:right-2 after:h-0.5 after:bg-white after:rounded-full"
+                    : "hover:after:absolute hover:after:bottom-0 hover:after:left-2 hover:after:right-2 hover:after:h-0.5 hover:after:bg-white/70"
+                }`}
+              >
+                <span>{t("nav.collections")}</span>
+                <FiChevronDown
+                  className={`text-xs transition-transform ${
+                    isCollectionsDropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </Link>
+              <div
+                className={`absolute left-0 top-full w-52 rounded-md bg-white shadow-xl transition-all duration-200 origin-top-left z-50 ${
+                  isCollectionsDropdownOpen
+                    ? "opacity-100 scale-100 visible"
+                    : "opacity-0 scale-95 invisible"
+                }`}
+              >
+                {collectionsLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="block px-4 py-2 text-gray-800 hover:bg-green/10 hover:text-green text-sm"
+                    onClick={closeMenu}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* News Dropdown */}
             <div
               className="relative"
               onMouseEnter={() => setIsNewsDropdownOpen(true)}
@@ -212,7 +292,7 @@ const Header = () => {
                     : "opacity-0 scale-95 invisible"
                 }`}
               >
-                {newsLinks.map((link) => (
+                {newsLinksWithTranslation.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -245,7 +325,7 @@ const Header = () => {
                     : "opacity-0 scale-95 invisible"
                 }`}
               >
-                {museumLinks.map((link) => (
+                {museumLinksWithTranslation.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -300,9 +380,18 @@ const Header = () => {
             >
               {t("contact.title")}
             </Link>
+
+            {/* Book Visit Button - Desktop */}
+            <button
+              onClick={toggleBooking}
+              className="ml-2 flex items-center gap-2 px-4 py-2 bg-white text-green font-semibold rounded-full hover:bg-gray-100 transition shadow-md"
+            >
+              <FiCalendar size={16} />
+              <span>Book Visit</span>
+            </button>
           </nav>
 
-          {/* Right side icons - improved spacing and touch targets */}
+          {/* Right side icons */}
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             <button
               ref={searchButtonRef}
@@ -312,6 +401,7 @@ const Header = () => {
             >
               <FiSearch className="text-white" size={18} />
             </button>
+
             <div className="relative" ref={langDropdownRef}>
               <button
                 onClick={toggleLangDropdown}
@@ -327,11 +417,7 @@ const Header = () => {
                     : "opacity-0 scale-95 invisible"
                 }`}
               >
-                {[
-                  { code: "en", label: "English" },
-                  { code: "so", label: "Soomaali" },
-                  { code: "ar", label: "العربية" },
-                ].map((lang) => (
+                {languages.map((lang) => (
                   <button
                     key={lang.code}
                     onClick={() => handleLanguageSelect(lang.code as "en" | "so" | "ar")}
@@ -346,6 +432,7 @@ const Header = () => {
                 ))}
               </div>
             </div>
+
             <button
               className="text-white lg:hidden p-2 rounded-md hover:bg-white/10 transition min-w-[44px] min-h-[44px] flex items-center justify-center"
               onClick={toggleMenu}
@@ -356,7 +443,7 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Inline Search Bar - responsive stacking */}
+        {/* Inline Search Bar */}
         <div
           className={`overflow-hidden transition-all duration-300 ease-in-out ${
             isSearchActive ? "max-h-48 pb-4" : "max-h-0"
@@ -394,7 +481,7 @@ const Header = () => {
           <p className="text-xs text-white/70 mt-2 hidden sm:block">Press ESC to close</p>
         </div>
 
-        {/* Mobile Navigation - improved overflow and spacing */}
+        {/* Mobile Navigation */}
         <div
           className={`lg:hidden overflow-y-auto transition-all duration-300 ease-in-out ${
             isMenuOpen ? "max-h-[calc(100vh-80px)] opacity-100" : "max-h-0 opacity-0"
@@ -408,15 +495,48 @@ const Header = () => {
             >
               {t("nav.home")}
             </Link>
-            <Link
-              href="/collections"
-              className="text-white py-3 px-3 rounded-md hover:bg-white/10 transition text-base"
-              onClick={closeMenu}
-            >
-              {t("nav.collections")}
-            </Link>
 
-            {/* Mobile News Dropdown */}
+            {/* Mobile Collections */}
+            <div>
+              <div className="flex items-center justify-between">
+                <Link
+                  href="/collections"
+                  className="text-white py-3 px-3 rounded-md hover:bg-white/10 transition text-base flex-1"
+                  onClick={closeMenu}
+                >
+                  {t("nav.collections")}
+                </Link>
+                <button
+                  onClick={() => setIsCollectionsDropdownOpen(!isCollectionsDropdownOpen)}
+                  className="p-3 text-white hover:bg-white/10 rounded-md"
+                  aria-label="Toggle collections submenu"
+                >
+                  <FiChevronDown
+                    className={`transition-transform ${
+                      isCollectionsDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+              <div
+                className={`ml-4 mt-1 space-y-1 overflow-hidden transition-all duration-200 ${
+                  isCollectionsDropdownOpen ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
+                }`}
+              >
+                {collectionsLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="block py-3 px-3 text-white/80 rounded-md hover:bg-white/10 hover:text-white transition text-base"
+                    onClick={closeMenu}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Mobile News */}
             <div>
               <button
                 onClick={() => setIsNewsDropdownOpen(!isNewsDropdownOpen)}
@@ -434,7 +554,7 @@ const Header = () => {
                   isNewsDropdownOpen ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
                 }`}
               >
-                {newsLinks.map((link) => (
+                {newsLinksWithTranslation.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -447,7 +567,7 @@ const Header = () => {
               </div>
             </div>
 
-            {/* Mobile Museum Dropdown */}
+            {/* Mobile Museum */}
             <div>
               <button
                 onClick={() => setIsMuseumDropdownOpen(!isMuseumDropdownOpen)}
@@ -465,7 +585,7 @@ const Header = () => {
                   isMuseumDropdownOpen ? "max-h-40 opacity-100" : "max-h-0 opacity-0"
                 }`}
               >
-                {museumLinks.map((link) => (
+                {museumLinksWithTranslation.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}
@@ -478,7 +598,7 @@ const Header = () => {
               </div>
             </div>
 
-            {/* Mobile Visit Dropdown */}
+            {/* Mobile Visit */}
             <div>
               <button
                 onClick={() => setIsVisitDropdownOpen(!isVisitDropdownOpen)}
@@ -516,9 +636,23 @@ const Header = () => {
             >
               {t("contact.title")}
             </Link>
+
+            {/* Book Visit - Mobile */}
+            <button
+              onClick={() => {
+                toggleBooking();
+                closeMenu();
+              }}
+              className="mt-2 flex items-center justify-center gap-2 w-full py-3 px-4 bg-white text-green font-bold rounded-lg hover:bg-gray-100 transition"
+            >
+              <FiCalendar size={18} />
+              <span>Book Visit</span>
+            </button>
           </nav>
         </div>
       </div>
+
+      <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
     </header>
   );
 };

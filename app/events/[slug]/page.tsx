@@ -1,3 +1,4 @@
+// app/events/[slug]/page.tsx
 import { notFound } from 'next/navigation';
 import { events } from '../data';
 import EventDetailClient from './EventDetailClient';
@@ -27,5 +28,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   const event = events.find((e) => e.slug === slug);
   if (!event) notFound();
-  return <EventDetailClient event={event} />;
+
+  // Compute related events (same category, excluding current, max 3)
+  const relatedEvents = events
+    .filter((e) => e.slug !== slug && e.category === event.category)
+    .slice(0, 3);
+
+  return <EventDetailClient event={event} relatedEvents={relatedEvents} />;
 }

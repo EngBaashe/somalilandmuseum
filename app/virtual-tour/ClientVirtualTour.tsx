@@ -1,9 +1,10 @@
-'use client';
+// app/virtual-tour/ClientVirtualTour.tsx
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useRef, useMemo } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import {
   FiMapPin,
   FiHeadphones,
@@ -12,93 +13,10 @@ import {
   FiChevronRight,
   FiMenu,
   FiX,
-} from 'react-icons/fi';
-import { FaPlayCircle, FaVolumeUp, FaCompass } from 'react-icons/fa';
-
-// ---------- Types ----------
-interface Room {
-  id: string;
-  name: string;
-  description: string;
-  longDescription: string;
-  image: string;
-  audioGuide?: string;
-}
-
-interface Artifact {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-  year: string;
-}
-
-// ---------- Data (reliable, working image URLs) ----------
-const rooms: Room[] = [
-  {
-    id: 'prehistoric',
-    name: 'Prehistoric Gallery',
-    description: 'Rock art, fossils, and the dawn of human civilisation.',
-    longDescription:
-      'Explore one of the richest collections of prehistoric rock art in the Horn of Africa. See the famous Laas Geel paintings, ancient stone tools, and early human fossils that tell the story of our ancestors.',
-    image: 'https://images.unsplash.com/photo-1564334099228-2f6e5b9f2c9d?w=1200&h=800&fit=crop',
-  },
-  {
-    id: 'medieval',
-    name: 'Medieval Kingdoms',
-    description: 'Sultanates, trade routes, and Islamic heritage.',
-    longDescription:
-      'Journey through the golden age of Somali sultanates. This hall showcases illuminated Qurans, copper coins from the Adal Sultanate, and artifacts from ancient trade networks linking Africa, Arabia, and India.',
-    image: 'https://images.unsplash.com/photo-1598524376838-5c2f5a3d2b0f?w=1200&h=800&fit=crop',
-  },
-  {
-    id: 'ethnographic',
-    name: 'Ethnographic Hall',
-    description: 'Traditional nomadic life, crafts, and everyday objects.',
-    longDescription:
-      'Experience the rich material culture of Somali nomads. From woven tents and camel saddles to intricate jewellery and coffee rituals, this gallery celebrates living traditions.',
-    image: 'https://images.unsplash.com/photo-1566212014872-5c43fa2433c4?w=1200&h=800&fit=crop',
-  },
-  {
-    id: 'contemporary',
-    name: 'Contemporary Somaliland',
-    description: 'Modern art, independence, and national identity.',
-    longDescription:
-      'Dive into modern Somali expression through paintings, sculptures, and multimedia works. This space also honours the struggle for independence and the resilience of the Somali people.',
-    image: 'https://images.unsplash.com/photo-1566140967404-b8b1f1c3d2a8?w=1200&h=800&fit=crop',
-  },
-];
-
-const artifacts: Artifact[] = [
-  {
-    id: 'laasgeel',
-    name: 'Laas Geel Rock Painting',
-    description: 'One of the oldest rock art sites in Africa, depicting cattle and human figures.',
-    image: 'https://images.unsplash.com/photo-1564334099228-2f6e5b9f2c9d?w=600&h=450&fit=crop',
-    year: '5,000 years old',
-  },
-  {
-    id: 'quran',
-    name: 'Ancient Quran Manuscript',
-    description: 'A beautifully illuminated Quran from the 15th century, brought from Harar.',
-    image: 'https://images.unsplash.com/photo-1598524376838-5c2f5a3d2b0f?w=600&h=450&fit=crop',
-    year: '1450 CE',
-  },
-  {
-    id: 'nomad_tent',
-    name: 'Nomad Aqal (Tent)',
-    description: 'Traditional portable home of the Somali nomads, made of woven grass and cloth.',
-    image: 'https://images.unsplash.com/photo-1566212014872-5c43fa2433c4?w=600&h=450&fit=crop',
-    year: '20th century',
-  },
-  {
-    id: 'independence',
-    name: 'Independence Flag',
-    description: 'The first Somaliland flag raised on May 18, 1991.',
-    image: 'https://images.unsplash.com/photo-1566140967404-b8b1f1c3d2a8?w=600&h=450&fit=crop',
-    year: '1991',
-  },
-];
+} from "react-icons/fi";
+import { FaPlayCircle, FaVolumeUp, FaCompass } from "react-icons/fa";
+import { rooms, artifacts } from "./data";
+import type { Artifact as ArtifactType } from "./types";
 
 // ---------- Helper Components ----------
 const AudioButton = () => {
@@ -109,7 +27,7 @@ const AudioButton = () => {
         type="button"
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
-        className="absolute bottom-3 right-3 bg-gold/90 text-charcoal p-2 rounded-full backdrop-blur-sm cursor-not-allowed opacity-80"
+        className="absolute bottom-3 right-3 bg-amber-500/90 text-white p-2 rounded-full backdrop-blur-sm cursor-not-allowed opacity-80"
         disabled
         aria-label="Audio guide coming soon"
       >
@@ -124,16 +42,16 @@ const AudioButton = () => {
   );
 };
 
-const ArtifactCard = ({ artifact }: { artifact: Artifact }) => {
+const ArtifactCard = ({ artifact }: { artifact: ArtifactType }) => {
   const [showDetails, setShowDetails] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   return (
     <motion.div
       whileHover={{ scale: 1.02 }}
-      className="group bg-white rounded-xl shadow-md overflow-hidden border border-beige/40 h-full flex flex-col"
+      className="group bg-white rounded-xl shadow-md overflow-hidden border border-green-100/60 h-full flex flex-col"
     >
-      <div className="relative h-48 w-full bg-deep-green/20">
+      <div className="relative h-48 w-full bg-green-50">
         {!imgError ? (
           <Image
             src={artifact.image}
@@ -144,22 +62,24 @@ const ArtifactCard = ({ artifact }: { artifact: Artifact }) => {
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-3xl text-gold">📜</div>
+          <div className="w-full h-full flex items-center justify-center text-3xl text-amber-500">
+            📜
+          </div>
         )}
         <button
           type="button"
           onClick={() => setShowDetails(true)}
-          className="absolute top-2 right-2 bg-black/50 p-1.5 rounded-full text-white backdrop-blur-sm hover:bg-gold transition z-10"
+          className="absolute top-2 right-2 bg-black/50 p-1.5 rounded-full text-white backdrop-blur-sm hover:bg-amber-500 transition z-10"
           aria-label="View details"
         >
           <FiInfo size={16} />
         </button>
       </div>
       <div className="p-4 flex-1">
-        <h4 className="font-bold text-deep-green">{artifact.name}</h4>
-        <p className="text-xs text-charcoal/60 mt-1">{artifact.year}</p>
-        <div className="mt-2 flex items-center gap-1 text-gold text-xs font-semibold">
-          <FiMapPin size={12} /> Artifact hotspot
+        <h4 className="font-bold text-green-800">{artifact.name}</h4>
+        <p className="text-xs text-green-600/70 mt-1">{artifact.year}</p>
+        <div className="mt-2 flex items-center gap-1 text-amber-600 text-xs font-semibold">
+          <FiMapPin size={12} /> Gallery highlight
         </div>
       </div>
 
@@ -180,16 +100,23 @@ const ArtifactCard = ({ artifact }: { artifact: Artifact }) => {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="relative h-64 w-full">
-                <Image src={artifact.image} alt={artifact.name} fill className="object-cover" />
+                <Image
+                  src={artifact.image}
+                  alt={artifact.name}
+                  fill
+                  className="object-cover"
+                />
               </div>
               <div className="p-6">
-                <h3 className="text-2xl font-serif font-bold text-deep-green">{artifact.name}</h3>
-                <p className="text-sm text-gold mb-3">{artifact.year}</p>
-                <p className="text-charcoal/80">{artifact.description}</p>
+                <h3 className="text-2xl font-serif font-bold text-green-800">
+                  {artifact.name}
+                </h3>
+                <p className="text-sm text-amber-600 mb-3">{artifact.year}</p>
+                <p className="text-green-700/80">{artifact.description}</p>
                 <button
                   type="button"
                   onClick={() => setShowDetails(false)}
-                  className="mt-4 px-4 py-2 bg-deep-green text-white rounded-full w-full"
+                  className="mt-4 px-4 py-2 bg-green-800 text-white rounded-full w-full hover:bg-green-700 transition"
                 >
                   Close
                 </button>
@@ -209,9 +136,13 @@ export default function ClientVirtualTour() {
   const { scrollYProgress } = useScroll();
   const heroOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0.3]);
 
+  // Memoize rooms and artifacts (they're static, but good practice)
+  const memoizedRooms = useMemo(() => rooms, []);
+  const memoizedArtifacts = useMemo(() => artifacts, []);
+
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
-    element?.scrollIntoView({ behavior: 'smooth' });
+    element?.scrollIntoView({ behavior: "smooth" });
   };
 
   // Close sidebar on resize to desktop
@@ -219,21 +150,29 @@ export default function ClientVirtualTour() {
     const handleResize = () => {
       if (window.innerWidth >= 1024) setSidebarOpen(false);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Hero background image (stable)
-  const heroImage = 'https://images.unsplash.com/photo-1566378246598-5b11a0d486cc?w=1600&h=900&fit=crop';
-  const threeSixtyImage = 'https://images.unsplash.com/photo-1566378246598-5b11a0d486cc?w=800&h=450&fit=crop';
+  // Hero background image – using your image from R2 bucket
+  const heroImage =
+    "https://pub-23eefe47702c459aa85461cb882b09d1.r2.dev/museum_images/hoygataariikhdasln.jpg";
+  const threeSixtyImage =
+    "https://pub-23eefe47702c459aa85461cb882b09d1.r2.dev/museum_images/hoygataariikhdasln.jpg";
 
   return (
-    <div className="bg-beige text-charcoal overflow-x-hidden">
+    <div className="bg-white text-green-900 overflow-x-hidden">
       {/* Hero Section */}
-      <section ref={heroRef} className="relative h-screen flex items-center justify-center overflow-hidden">
+      <section
+        ref={heroRef}
+        className="relative h-screen flex items-center justify-center overflow-hidden"
+      >
         <motion.div style={{ opacity: heroOpacity }} className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${heroImage})` }} />
-          <div className="absolute inset-0 bg-deep-green/40 mix-blend-multiply" />
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${heroImage})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-green-900/70 via-green-800/40 to-transparent" />
         </motion.div>
 
         <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
@@ -243,15 +182,15 @@ export default function ClientVirtualTour() {
             transition={{ duration: 0.8 }}
             className="text-4xl md:text-6xl lg:text-7xl font-serif font-bold text-white drop-shadow-lg"
           >
-            Somaliland National Museum
+            Virtual Museum Tour
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.8 }}
-            className="mt-4 text-lg md:text-xl text-beige/90"
+            className="mt-4 text-lg md:text-xl text-amber-100/90"
           >
-            Step inside – explore 5,000 years of heritage from your browser.
+            Explore 5,000 years of Somaliland heritage from anywhere in the world.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -261,16 +200,16 @@ export default function ClientVirtualTour() {
           >
             <button
               type="button"
-              onClick={() => scrollToSection(rooms[0].id)}
-              className="bg-gold text-deep-green px-8 py-4 rounded-full font-bold text-lg shadow-xl hover:bg-gold/90 transition transform hover:scale-105 inline-flex items-center gap-2"
+              onClick={() => scrollToSection(memoizedRooms[0].id)}
+              className="bg-amber-500 text-white px-8 py-4 rounded-full font-bold text-lg shadow-xl hover:bg-amber-600 transition transform hover:scale-105 inline-flex items-center gap-2"
             >
-              Start Virtual Tour <FaPlayCircle />
+              Start Exploring <FaPlayCircle />
             </button>
           </motion.div>
         </div>
 
         <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 animate-bounce">
-          <div className="w-6 h-10 rounded-full border-2 border-white/50 flex justify-center">
+          <div className="w-6 h-10 rounded-full border-2 border-white/40 flex justify-center">
             <div className="w-1 h-3 bg-white/50 rounded-full mt-2 animate-pulse" />
           </div>
         </div>
@@ -278,16 +217,16 @@ export default function ClientVirtualTour() {
 
       {/* Sticky Desktop Navigation */}
       <div className="sticky top-24 z-40 hidden lg:block w-20 right-4 ml-auto">
-        <nav className="fixed top-1/2 transform -translate-y-1/2 right-6 bg-white/80 backdrop-blur-md rounded-full shadow-lg p-2 flex flex-col gap-3">
-          {rooms.map((room) => (
+        <nav className="fixed top-1/2 transform -translate-y-1/2 right-6 bg-white/80 backdrop-blur-md rounded-full shadow-lg p-2 flex flex-col gap-3 border border-green-100/60">
+          {memoizedRooms.map((room) => (
             <button
               key={room.id}
               type="button"
               onClick={() => scrollToSection(room.id)}
-              className="w-10 h-10 rounded-full bg-beige/60 hover:bg-gold text-deep-green flex items-center justify-center transition"
+              className="w-10 h-10 rounded-full bg-green-50/60 hover:bg-amber-500 text-green-800 hover:text-white flex items-center justify-center transition group"
               title={room.name}
             >
-              <FaCompass size={16} />
+              <FaCompass size={16} className="group-hover:rotate-45 transition-transform" />
             </button>
           ))}
         </nav>
@@ -298,7 +237,7 @@ export default function ClientVirtualTour() {
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
-          className="bg-deep-green text-white p-3 rounded-full shadow-xl"
+          className="bg-green-800 text-white p-3 rounded-full shadow-xl hover:bg-green-700 transition"
           aria-label="Open navigation menu"
         >
           <FiMenu size={24} />
@@ -309,22 +248,22 @@ export default function ClientVirtualTour() {
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
-            initial={{ x: '100%' }}
+            initial={{ x: "100%" }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 20 }}
-            className="fixed inset-y-0 right-0 w-64 bg-white shadow-2xl z-50 p-6 flex flex-col gap-4"
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", damping: 20 }}
+            className="fixed inset-y-0 right-0 w-64 bg-white shadow-2xl z-50 p-6 flex flex-col gap-4 border-l border-green-100/60"
           >
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="self-end text-deep-green"
+              className="self-end text-green-800"
               aria-label="Close menu"
             >
               <FiX size={24} />
             </button>
-            <h3 className="font-serif font-bold text-deep-green text-lg">Museum Rooms</h3>
-            {rooms.map((room) => (
+            <h3 className="font-serif font-bold text-green-800 text-lg">Galleries</h3>
+            {memoizedRooms.map((room) => (
               <button
                 key={room.id}
                 type="button"
@@ -332,7 +271,7 @@ export default function ClientVirtualTour() {
                   setSidebarOpen(false);
                   scrollToSection(room.id);
                 }}
-                className="text-left py-2 border-b border-beige hover:text-gold transition"
+                className="text-left py-2 border-b border-green-100/40 hover:text-amber-600 transition"
               >
                 {room.name}
               </button>
@@ -341,29 +280,31 @@ export default function ClientVirtualTour() {
         )}
       </AnimatePresence>
 
-      {/* Gallery Overview Section (Cards) */}
-      <section className="py-20 md:py-28 bg-white">
+      {/* Gallery Cards */}
+      <section className="py-20 md:py-28 bg-green-50/30">
         <div className="container-custom">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-serif font-bold text-deep-green">Explore the Galleries</h2>
-            <div className="w-20 h-1 bg-gold mx-auto mt-3 rounded-full" />
-            <p className="text-charcoal/70 max-w-2xl mx-auto mt-4">
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-green-800">
+              Explore the Galleries
+            </h2>
+            <div className="w-20 h-1 bg-amber-500 mx-auto mt-3 rounded-full" />
+            <p className="text-green-700/70 max-w-2xl mx-auto mt-4">
               Four immersive rooms, each telling a unique chapter of Somaliland's story.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {rooms.map((room) => (
+            {memoizedRooms.map((room) => (
               <motion.div
                 key={room.id}
                 whileHover={{ y: -8 }}
-                transition={{ type: 'spring', stiffness: 300 }}
-                className="group bg-white rounded-2xl overflow-hidden shadow-lg cursor-pointer border border-beige/30 h-full flex flex-col"
+                transition={{ type: "spring", stiffness: 300 }}
+                className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl border border-green-100/60 h-full flex flex-col cursor-pointer"
                 onClick={() => scrollToSection(room.id)}
-                onKeyDown={(e) => e.key === 'Enter' && scrollToSection(room.id)}
+                onKeyDown={(e) => e.key === "Enter" && scrollToSection(room.id)}
                 role="button"
                 tabIndex={0}
               >
-                <div className="relative h-56 w-full bg-deep-green/20">
+                <div className="relative h-56 w-full bg-green-50">
                   <Image
                     src={room.image}
                     alt={room.name}
@@ -375,10 +316,13 @@ export default function ClientVirtualTour() {
                   <AudioButton />
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
-                  <h3 className="text-xl font-serif font-bold text-deep-green mb-1">{room.name}</h3>
-                  <p className="text-sm text-charcoal/70 flex-1">{room.description}</p>
-                  <div className="mt-4 flex items-center text-gold text-sm font-semibold group-hover:gap-2 transition-all">
-                    Explore room <FiChevronRight className="ml-1 transition-transform group-hover:translate-x-1" />
+                  <h3 className="text-xl font-serif font-bold text-green-800 mb-1">
+                    {room.name}
+                  </h3>
+                  <p className="text-sm text-green-700/70 flex-1">{room.description}</p>
+                  <div className="mt-4 flex items-center text-amber-600 text-sm font-semibold group-hover:gap-2 transition-all">
+                    Enter room{" "}
+                    <FiChevronRight className="ml-1 transition-transform group-hover:translate-x-1" />
                   </div>
                 </div>
               </motion.div>
@@ -387,28 +331,36 @@ export default function ClientVirtualTour() {
         </div>
       </section>
 
-      {/* Individual Room Sections with long descriptions */}
-      {rooms.map((room) => (
+      {/* Individual Room Sections */}
+      {memoizedRooms.map((room) => (
         <section
           key={room.id}
           id={room.id}
-          className="scroll-mt-20 py-16 md:py-24 bg-white even:bg-beige/10"
+          className="scroll-mt-20 py-16 md:py-24 bg-white even:bg-green-50/20"
         >
           <div className="container-custom">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="order-2 lg:order-1">
-                <h2 className="text-3xl md:text-4xl font-serif font-bold text-deep-green mb-4">
+                <h2 className="text-3xl md:text-4xl font-serif font-bold text-green-800 mb-4">
                   {room.name}
                 </h2>
-                <div className="w-16 h-0.5 bg-gold mb-6" />
-                <p className="text-charcoal/80 text-lg leading-relaxed">{room.longDescription}</p>
-                <div className="mt-8">
+                <div className="w-16 h-0.5 bg-amber-500 mb-6" />
+                <p className="text-green-700/80 text-lg leading-relaxed">
+                  {room.longDescription}
+                </p>
+                <div className="mt-8 flex flex-wrap gap-4">
                   <button
                     type="button"
-                    onClick={() => scrollToSection('artifacts')}
-                    className="inline-flex items-center gap-2 bg-deep-green text-white px-6 py-3 rounded-full hover:bg-deep-green/90 transition"
+                    onClick={() => scrollToSection("artifacts")}
+                    className="inline-flex items-center gap-2 bg-green-800 text-white px-6 py-3 rounded-full hover:bg-green-700 transition shadow-md"
                   >
                     See featured artifacts <FiChevronRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 border border-green-800 text-green-800 px-6 py-3 rounded-full hover:bg-green-50 transition"
+                  >
+                    <FiMaximize2 /> Virtual tour
                   </button>
                 </div>
               </div>
@@ -426,36 +378,36 @@ export default function ClientVirtualTour() {
         </section>
       ))}
 
-      {/* Featured Artifacts Section */}
-      <section id="artifacts" className="py-20 bg-beige/30 scroll-mt-20">
+      {/* Featured Artifacts */}
+      <section id="artifacts" className="py-20 bg-green-50/30 scroll-mt-20">
         <div className="container-custom">
-          <h2 className="text-3xl md:text-4xl font-serif font-bold text-deep-green text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-serif font-bold text-green-800 text-center mb-12">
             Featured Artifacts
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {artifacts.map((artifact) => (
+            {memoizedArtifacts.map((artifact) => (
               <ArtifactCard key={artifact.id} artifact={artifact} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* 360° Experience Section */}
+      {/* 360° Experience */}
       <section className="py-20 bg-white">
         <div className="container-custom">
           <div className="flex flex-col lg:flex-row gap-12 items-center">
             <div className="flex-1">
-              <h2 className="text-3xl md:text-4xl font-serif font-bold text-deep-green mb-4">
+              <h2 className="text-3xl md:text-4xl font-serif font-bold text-green-800 mb-4">
                 360° Virtual Experience
               </h2>
-              <div className="w-16 h-0.5 bg-gold mb-6" />
-              <p className="text-charcoal/80 mb-6">
+              <div className="w-16 h-0.5 bg-amber-500 mb-6" />
+              <p className="text-green-700/80 mb-6">
                 Immerse yourself in the main hall. Click and drag to look around, or use VR mode for
                 a deeper experience.
               </p>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 bg-deep-green text-white px-6 py-3 rounded-full hover:bg-deep-green/90 transition"
+                className="inline-flex items-center gap-2 bg-green-800 text-white px-6 py-3 rounded-full hover:bg-green-700 transition shadow-md"
               >
                 <FiMaximize2 /> Launch 360° View
               </button>
@@ -470,55 +422,57 @@ export default function ClientVirtualTour() {
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
                 <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition">
-                  <div className="bg-gold text-deep-green rounded-full p-4">
+                  <div className="bg-amber-500 text-white rounded-full p-4 shadow-lg">
                     <FiMaximize2 className="text-2xl" />
                   </div>
                 </div>
               </div>
-              <p className="text-center text-sm text-charcoal/60 mt-2">Click to launch 360° tour (demo)</p>
+              <p className="text-center text-sm text-green-600/70 mt-2">
+                Click to launch 360° tour (demo)
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Audio Guide Section */}
-      <section className="py-20 bg-deep-green text-white">
+      {/* Audio Guide */}
+      <section className="py-20 bg-green-800 text-white">
         <div className="container-custom text-center">
-          <FaVolumeUp className="text-4xl text-gold mx-auto mb-4" />
+          <FaVolumeUp className="text-4xl text-amber-400 mx-auto mb-4" />
           <h2 className="text-3xl md:text-4xl font-serif font-bold mb-4">Audio Guide</h2>
-          <p className="max-w-2xl mx-auto mb-8 text-beige/90">
+          <p className="max-w-2xl mx-auto mb-8 text-green-100/90">
             Listen to expert commentary as you walk through the museum. Available in English, Somali,
             and Arabic.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            {['English', 'Soomaali', 'العربية'].map((lang) => (
+            {["English", "Soomaali", "العربية"].map((lang) => (
               <button
                 key={lang}
                 type="button"
                 disabled
-                className="bg-white/20 backdrop-blur-sm px-6 py-2 rounded-full font-semibold flex items-center gap-2 opacity-70 cursor-not-allowed"
+                className="bg-white/20 backdrop-blur-sm px-6 py-2 rounded-full font-semibold flex items-center gap-2 opacity-70 cursor-not-allowed hover:bg-white/30 transition"
               >
                 <FiHeadphones /> {lang} (coming soon)
               </button>
             ))}
           </div>
-          <div className="mt-8 text-sm text-beige/70">
+          <div className="mt-8 text-sm text-green-200/70">
             *Audio guide devices available at the information desk.
           </div>
         </div>
       </section>
 
       {/* Visit CTA */}
-      <section className="py-20 bg-gold text-deep-green">
+      <section className="py-20 bg-amber-500 text-white">
         <div className="container-custom text-center">
           <h2 className="text-3xl md:text-4xl font-serif font-bold mb-4">Visit Us In Person</h2>
-          <p className="max-w-2xl mx-auto mb-8 text-deep-green/80">
+          <p className="max-w-2xl mx-auto mb-8 text-white/90">
             Nothing compares to seeing our collections face to face. Plan your trip to Hargeisa
             today.
           </p>
           <Link
             href="/visit"
-            className="inline-block bg-deep-green text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-deep-green/90 transition"
+            className="inline-block bg-white text-green-800 px-8 py-3 rounded-full font-bold shadow-lg hover:bg-green-50 transition"
           >
             Plan Your Visit
           </Link>

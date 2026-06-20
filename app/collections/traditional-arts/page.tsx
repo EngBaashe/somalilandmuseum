@@ -1,3 +1,5 @@
+// app/collections/traditional-arts/page.tsx
+import { artifacts, categories } from "../data";
 import CategoryPageClient from "../CategoryPageClient";
 
 export const metadata = {
@@ -6,5 +8,18 @@ export const metadata = {
 };
 
 export default function TraditionalArtsPage() {
-  return <CategoryPageClient categorySlug="traditional-arts" />;
+  const category = categories.find((c) => c.slug === "traditional-arts");
+  if (!category) {
+    return <div className="p-8 text-center text-red-600">Category not found</div>;
+  }
+
+  const initialArtifacts = artifacts.filter((a) => a.category === "traditional-arts");
+
+  return (
+    <CategoryPageClient
+      categoryName={category.name}
+      categoryDescription={category.description}
+      initialArtifacts={initialArtifacts}
+    />
+  );
 }
