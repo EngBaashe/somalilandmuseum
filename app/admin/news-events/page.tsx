@@ -258,7 +258,7 @@ export default function NewsEventsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {paginatedItems.map((item) => (
+                {(paginatedItems as NewsItem[]).map((item) => (
                   <tr key={item.slug} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 font-medium text-gray-900">{item.title}</td>
                     <td className="px-6 py-4 hidden md:table-cell text-gray-500">{item.date}</td>
@@ -291,7 +291,7 @@ export default function NewsEventsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {paginatedItems.map((item) => (
+                {(paginatedItems as EventItem[]).map((item) => (
                   <tr key={item.slug} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 font-medium text-gray-900">{item.title}</td>
                     <td className="px-6 py-4 hidden md:table-cell text-gray-500">{item.date}</td>
