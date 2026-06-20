@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FiArrowRight } from "react-icons/fi";
 import { useLanguage } from "@/app/components/LanguageProvider";
 
 interface HeroSliderProps {
@@ -12,20 +12,31 @@ interface HeroSliderProps {
 export default function HeroSlider({ images }: HeroSliderProps) {
   const { t } = useLanguage();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [nextSlideIndex, setNextSlideIndex] = useState<number | null>(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const slideInterval = useRef<NodeJS.Timeout | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  const goToSlide = (index: number) => {
+    if (isTransitioning || index === currentSlide) return;
+    setNextSlideIndex(index);
+    setIsTransitioning(true);
+    setTimeout(() => {
+      setCurrentSlide(index);
+      setNextSlideIndex(null);
+      setIsTransitioning(false);
+    }, 700);
+  };
 
   const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % images.length);
-  }, [images.length]);
-
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + images.length) % images.length);
-  };
+    if (isTransitioning) return;
+    const next = (currentSlide + 1) % images.length;
+    goToSlide(next);
+  }, [currentSlide, images.length, isTransitioning]);
 
   useEffect(() => {
     if (isAutoPlaying) {
-      slideInterval.current = setInterval(nextSlide, 5000);
+      slideInterval.current = setInterval(nextSlide, 3000);
     }
     return () => {
       if (slideInterval.current) clearInterval(slideInterval.current);
@@ -40,49 +51,52 @@ export default function HeroSlider({ images }: HeroSliderProps) {
     return <div className="h-[85vh] bg-gray-300 flex items-center justify-center">No images</div>;
   }
 
+  const currentImage = images[currentSlide];
+  const nextImage = nextSlideIndex !== null ? images[nextSlideIndex] : null;
+
   return (
     <section
       className="relative h-[85vh] min-h-[600px] overflow-hidden group"
       onMouseEnter={pauseAutoPlay}
       onMouseLeave={resumeAutoPlay}
     >
-      {/* Background Image with Scale */}
+      {/* Background Images with Crossfade */}
       <div
-        className="absolute inset-0 transition-transform duration-[8000ms] ease-out"
+        className="absolute inset-0 transition-opacity duration-700 ease-in-out"
         style={{
-          backgroundImage: `url(${images[currentSlide]})`,
+          backgroundImage: `url(${currentImage})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
+          opacity: nextImage ? 0 : 1,
           transform: "scale(1.05)",
+          transition: "opacity 0.7s ease-in-out, transform 8s ease-out",
         }}
       />
+      {nextImage && (
+        <div
+          className="absolute inset-0 transition-opacity duration-700 ease-in-out"
+          style={{
+            backgroundImage: `url(${nextImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            opacity: 1,
+            transform: "scale(1.05)",
+            transition: "opacity 0.7s ease-in-out, transform 8s ease-out",
+          }}
+        />
+      )}
+
       {/* Overlays */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" />
 
-      {/* Navigation Buttons */}
-      <button
-        onClick={prevSlide}
-        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/30 backdrop-blur-sm text-white flex items-center justify-center transition-all hover:bg-black/60 hover:scale-110"
-        aria-label="Previous slide"
-      >
-        <FiChevronLeft size={24} />
-      </button>
-      <button
-        onClick={nextSlide}
-        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/30 backdrop-blur-sm text-white flex items-center justify-center transition-all hover:bg-black/60 hover:scale-110"
-        aria-label="Next slide"
-      >
-        <FiChevronRight size={24} />
-      </button>
-
-      {/* Indicators */}
+      {/* Dot Indicators (only controls) */}
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
         {images.map((_, idx) => (
           <button
             key={idx}
             onClick={() => {
-              setCurrentSlide(idx);
+              goToSlide(idx);
               pauseAutoPlay();
               setTimeout(resumeAutoPlay, 5000);
             }}
@@ -98,8 +112,8 @@ export default function HeroSlider({ images }: HeroSliderProps) {
 
       {/* Progress Bar */}
       <div
-        className="absolute bottom-0 left-0 z-30 h-1 bg-white/50 transition-all duration-[5000ms] linear"
-        style={{ width: isAutoPlaying ? "100%" : "0%" }}
+        className="absolute bottom-0 left-0 z-30 h-1 bg-white/50 transition-all duration-[3000ms] linear"
+        style={{ width: isAutoPlaying && !isTransitioning ? "100%" : "0%" }}
       />
 
       {/* Content */}
