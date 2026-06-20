@@ -21,7 +21,6 @@ export default function AuditLogsPage() {
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
-  // Fetch logs from API
   const fetchLogs = async () => {
     setLoading(true);
     setError('');
@@ -89,14 +88,19 @@ export default function AuditLogsPage() {
     setCurrentPage(0);
   };
 
+  // Helper to get details string safely
+  const getDetails = (log: AuditEntry): string => {
+    // Try to find the actual property – adjust based on your API response
+    return (log as any).detailsText || (log as any).details || (log as any).message || '';
+  };
+
   const handleExportCSV = () => {
-    // Headers updated to "Admin ID" and use detailsText
     const headers = ['ID', 'Admin ID', 'Action', 'Details', 'Timestamp', 'IP Address'];
     const rows = logs.map(log => [
       log.id,
       log.adminId,
       log.action,
-      log.detailsText,
+      getDetails(log),
       log.timestamp,
       log.ipAddress
     ]);
@@ -122,11 +126,11 @@ export default function AuditLogsPage() {
     return <span className={`px-2 py-1 text-xs rounded-full ${colors[action] || 'bg-gray-100 text-gray-700'}`}>{action}</span>;
   };
 
-  // Stats use adminId and detailsText
+  // Stats – use getDetails for failed events
   const totalEvents = totalItems;
   const uniqueUsers = new Set(logs.map(l => l.adminId)).size;
   const todayEvents = logs.filter(l => l.timestamp?.split('T')[0] === new Date().toISOString().split('T')[0]).length;
-  const failedEvents = logs.filter(l => l.detailsText?.toLowerCase().includes('fail')).length;
+  const failedEvents = logs.filter(l => getDetails(l).toLowerCase().includes('fail')).length;
 
   const startItem = currentPage * itemsPerPage + 1;
   const endItem = Math.min((currentPage + 1) * itemsPerPage, totalItems);
@@ -246,7 +250,7 @@ export default function AuditLogsPage() {
                 <tr key={log.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-gray-900">{log.adminId}</td>
                   <td className="px-4 py-3">{getActionBadge(log.action)}</td>
-                  <td className="px-4 py-3 hidden md:table-cell text-gray-600 break-words max-w-xs">{log.detailsText}</td>
+                  <td className="px-4 py-3 hidden md:table-cell text-gray-600 break-words max-w-xs">{getDetails(log)}</td>
                   <td className="px-4 py-3 hidden lg:table-cell text-gray-500">{new Date(log.timestamp).toLocaleString()}</td>
                   <td className="px-4 py-3 hidden xl:table-cell text-gray-500 font-mono text-sm">{log.ipAddress}</td>
                 </tr>
