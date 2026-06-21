@@ -45,8 +45,9 @@ export default function HomePage() {
       <FeaturedArtifacts artifacts={featured} />
       <ExploreMore />
       <LazyVirtualTour />
-      <BackgroundVideoSection />
       <NewsAndVisit />
+            <BackgroundVideoSection />
+
     </div>
   );
 }
